@@ -86,6 +86,7 @@ saas-project/
     ├── saas_pm_analytics_summary.sql
     ├── saas_pm_queries.sql
     ├── saas_pm_team_messages.sql
+    ├── saas_pm_team_message_deletions.sql
     └── saas_pm_tenant_metrics.sql
 ```
 
@@ -226,6 +227,7 @@ mysql -u root -p saas_pm < saas_pm_monthly_reports.sql
 mysql -u root -p saas_pm < saas_pm_analytics_summary.sql
 mysql -u root -p saas_pm < saas_pm_queries.sql
 mysql -u root -p saas_pm < saas_pm_team_messages.sql
+mysql -u root -p saas_pm < saas_pm_team_message_deletions.sql
 mysql -u root -p saas_pm < saas_pm_tenant_metrics.sql
 ```
 
