@@ -40,22 +40,32 @@ transporter.verify((error, success) => {
 // Body: { org_name, plan, admin_name, admin_email, admin_password }
 router.post('/register', async (req, res) => {
   const {
-    org_name, plan, admin_name, admin_email, admin_password,
-    secondary_email, phone, two_factor_enabled
-  } = req.body;
+    org_name, plan, admin_name, admin_email: workInput, admin_password,
+    secondary_email: recoveryInput, phone, two_factor_enabled
+  } = req.body || {};
 
-  if (!org_name || !admin_email || !admin_password || !admin_name) {
-    return res.status(400).json({ success: false, error: 'All required fields must be filled.' });
+  const workEmail = typeof workInput === 'string' ? workInput.trim().toLowerCase() : '';
+  const recoveryEmail = typeof recoveryInput === 'string' ? recoveryInput.trim().toLowerCase() : '';
+  const invalid = (field, error, status = 400) => res.status(status).json({ success: false, field, error });
+  const validEmail = value => value.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+  if (!org_name || !admin_password || !admin_name) {
+    return res.status(400).json({ success: false, error: 'Fill in all required account details.' });
   }
-
-  // Validate secondary email ≠ company email
-  if (secondary_email && secondary_email.toLowerCase() === admin_email.toLowerCase()) {
-    return res.status(400).json({ success: false, error: 'Secondary email must be different from your work email.' });
+  if (!validEmail(workEmail)) {
+    return invalid('admin_email', 'Enter a valid work email.');
   }
-
-  // Validate phone format (basic)
+  if (recoveryInput != null && (typeof recoveryInput !== 'string' || !validEmail(recoveryEmail))) {
+    return invalid('secondary_email', 'Enter a valid secondary email.');
+  }
+  if (two_factor_enabled && !recoveryEmail) {
+    return invalid('secondary_email', 'Two-step verification requires a secondary email.');
+  }
+  if (recoveryEmail === workEmail) {
+    return invalid('secondary_email', 'Use a different email from your work address.');
+  }
   if (phone && !/^[+]?[\d\s\-()]{7,15}$/.test(phone)) {
-    return res.status(400).json({ success: false, error: 'Invalid phone number format.' });
+    return invalid('phone', 'Enter a valid phone number.');
   }
 
   const selectedPlan = plan ?? 'free';
@@ -65,24 +75,28 @@ router.post('/register', async (req, res) => {
   } catch {
     return res.status(400).json({success:false,error:'Invalid subscription selection.'});
   }
+  const workConflict = () => invalid(
+    'admin_email', 'This work email is already registered. Sign in or use another work email.', 409
+  );
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
 
-    const [existing] = await conn.query('SELECT user_id FROM users WHERE email=?', [admin_email]);
-    if (existing.length > 0) {
+    // Work addresses identify accounts. A conflict here takes priority over recovery details.
+    const [existing] = await conn.query('SELECT 1 FROM users WHERE email=? LIMIT 1', [workEmail]);
+    if (existing.length) {
       await conn.rollback();
-      return res.status(409).json({ success: false, error: 'Email already registered.' });
+      return workConflict();
     }
 
-    if (secondary_email) {
-      const [secExisting] = await conn.query(
-        'SELECT user_id FROM users WHERE email=? OR secondary_email=?',
-        [secondary_email, secondary_email]
+    if (recoveryEmail) {
+      const [matches] = await conn.execute(
+        'SELECT 1 FROM users WHERE email=? OR LOWER(TRIM(secondary_email))=? LIMIT 1',
+        [recoveryEmail, recoveryEmail]
       );
-      if (secExisting.length > 0) {
+      if (matches.length) {
         await conn.rollback();
-        return res.status(409).json({ success: false, error: 'Secondary email is already in use by another account.' });
+        return invalid('secondary_email', 'This secondary email is in use. Choose another recovery address.', 409);
       }
     }
 
@@ -102,8 +116,8 @@ router.post('/register', async (req, res) => {
          (tenant_id, role_id, first_name, last_name, email, password_hash,
           secondary_email, phone, two_factor_enabled, is_active)
        VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, 1)`,
-      [tenant_id, first_name, last_name, admin_email, password_hash,
-        secondary_email || null, phone || null, two_factor_enabled ? 1 : 0]
+      [tenant_id, first_name, last_name, workEmail, password_hash,
+        recoveryEmail || null, phone || null, two_factor_enabled ? 1 : 0]
     );
 
     await conn.query(
@@ -123,6 +137,8 @@ router.post('/register', async (req, res) => {
     });
   } catch (err) {
     await conn.rollback();
+    // Concurrent requests may pass the first check before the email unique key is committed.
+    if (err.code === 'ER_DUP_ENTRY' && /users\.email|key 'email'/i.test(err.sqlMessage)) return workConflict();
     console.error('Register error:', err);
     res.status(500).json({ success: false, error: 'Registration failed.' });
   } finally {
