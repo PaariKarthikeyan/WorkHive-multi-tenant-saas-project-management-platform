@@ -240,8 +240,9 @@ BEGIN
   main_block: BEGIN
 
     -- 1. Verify project exists and get tenant
-    SELECT tenant_id INTO v_tenant_id
-    FROM projects WHERE project_id = p_project_id LIMIT 1;
+    SELECT p.tenant_id INTO v_tenant_id
+    FROM projects p JOIN users u ON u.tenant_id=p.tenant_id
+    WHERE p.project_id=p_project_id AND u.user_id=p_assigned_by AND u.is_active=1 LIMIT 1;
 
     IF v_tenant_id IS NULL THEN
       SET p_error = 'Project not found.';

@@ -92,20 +92,19 @@ router.post('/tasks', async (req, res) => {
     return res.status(400).json({ success: false, error: 'project_id and title are required.' });
   }
   try {
-    if (due_date) {
-      const [[project]] = await db.query('SELECT end_date FROM projects WHERE project_id = ?', [project_id]);
-      if (project && project.end_date) {
-        if (new Date(due_date) > new Date(project.end_date)) {
-          return res.status(400).json({ success: false, error: 'Task deadline cannot be after the project deadline.' });
-        }
-      }
-    }
-
     const [result] = await db.query(
       `INSERT INTO tasks (project_id, assigned_by, name, description, priority, deadline)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [project_id, req.user.user_id, title, description || null, priority || 'medium', due_date || null]
+       SELECT p.project_id, t.manager_id, ?, ?, ?, ?
+       FROM projects p JOIN teams t ON p.team_id=t.team_id AND p.tenant_id=t.tenant_id
+       WHERE p.project_id=? AND p.tenant_id=? AND t.manager_id=?
+         AND (? IS NULL OR COALESCE(p.end_date,p.est_end_date) IS NULL
+              OR ? <= COALESCE(p.end_date,p.est_end_date))`,
+      [title, description || null, priority || 'medium', due_date || null,
+       project_id, req.user.tenant_id, req.user.user_id, due_date || null, due_date || null]
     );
+    if (!result.affectedRows) {
+      return res.status(400).json({success:false,error:'Invalid project or deadline.'});
+    }
     res.status(201).json({ success: true, message: 'Task created.', data: { task_id: result.insertId } });
   } catch (err) {
     console.error(err);

@@ -361,6 +361,9 @@ if (!project_id || !name) {
 }
 
 try {
+  const [[project]] = await db.query('SELECT project_id FROM projects WHERE project_id=? AND tenant_id=?',
+    [project_id,req.user.tenant_id]);
+  if (!project) return res.status(404).json({success:false,error:'Project not found.'});
   await db.query('SET @tid=0, @err=""');
   await db.query(
     `CALL sp_create_task(?, ?, ?, ?, ?, ?, ?, @tid, @err)`,
