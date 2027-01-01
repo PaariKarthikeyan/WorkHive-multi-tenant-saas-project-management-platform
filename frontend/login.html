@@ -259,34 +259,6 @@ input{font:inherit;color:inherit;}
   50%{opacity:0.5;transform:scale(0.8);}
 }
 
-/* ─── DEMO SECTION ────────────────────────────────────── */
-.demo-section {
-  background:var(--surface2);
-  border:1px solid var(--border);
-  border-radius:var(--r-xl);
-  padding:var(--sp4);
-  margin-bottom:var(--sp6);
-}
-.demo-label {
-  font-size:var(--text-xs);font-weight:700;
-  letter-spacing:0.06em;text-transform:uppercase;
-  color:var(--textf);margin-bottom:var(--sp3);
-}
-.demo-pills{display:flex;flex-wrap:wrap;gap:var(--sp2);}
-.demo-pill {
-  font-size:var(--text-xs);font-weight:600;
-  padding:var(--sp1) var(--sp3);
-  border-radius:var(--r-full);
-  border:1px solid var(--border2);
-  background:var(--surface3);
-  color:var(--textm);white-space:nowrap;
-  transition:all 0.2s var(--ease);
-}
-.demo-pill:hover {
-  border-color:var(--primary);color:var(--primary);
-  background:var(--primary-g);transform:translateY(-1px);
-}
-
 /* ─── ERROR BANNER ────────────────────────────────────── */
 .error-banner {
   background:var(--error-g);
@@ -532,17 +504,6 @@ input{font:inherit;color:inherit;}
         <div class="screen-badge"><div class="screen-badge-dot"></div>Secure login</div>
         <h1>Welcome back</h1>
         <p>Sign in to your organisation account</p>
-      </div>
-
-      <!-- Demo accounts -->
-      <div class="demo-section">
-        <div class="demo-label">Quick demo logins</div>
-        <div class="demo-pills">
-          <button class="demo-pill" @click="fill('arun@techcorp.com')">Admin — Arun</button>
-          <button class="demo-pill" @click="fill('meena@techcorp.com')">Manager — Meena</button>
-          <button class="demo-pill" @click="fill('raj@techcorp.com')">Employee — Raj</button>
-          <button class="demo-pill" @click="fill('kavya@innovatech.com')">Admin — Kavya</button>
-        </div>
       </div>
 
       <!-- Error -->
@@ -863,11 +824,7 @@ function loginApp() {
       return Object.keys(this.errors).length===0;
     },
 
-    fill(email) {
-      this.form.email=email;
-      this.form.password='password123';
-      this.apiError='';this.errors={};
-    }
+
   };
 }
 
