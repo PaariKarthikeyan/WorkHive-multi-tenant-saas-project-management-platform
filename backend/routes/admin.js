@@ -80,6 +80,8 @@ router.put('/projects/:id', async (req, res) => {
 const { name, description, type, priority, status, estimated_end_date, team_id } = req.body;
 try {
 if (team_id) {
+const [[team]] = await db.query('SELECT team_id FROM teams WHERE team_id=? AND tenant_id=?',[team_id,req.user.tenant_id]);
+if (!team) return res.status(400).json({success:false,error:'Invalid project team.'});
 const [[existing]] = await db.query(
 `SELECT project_id FROM projects
 WHERE team_id=? AND tenant_id=? AND project_id != ?
@@ -93,7 +95,7 @@ return res.status(409).json({ success: false, error: 'This team is already assig
 
 await db.query(
 `UPDATE projects SET name=?, description=?, type=?, priority=?, status=?,
-estimated_end_date=?, team_id=?
+est_end_date=?, team_id=?
 WHERE project_id=? AND tenant_id=?`,
 [name, description, type, priority, status, estimated_end_date,
 team_id || null, req.params.id, req.user.tenant_id]

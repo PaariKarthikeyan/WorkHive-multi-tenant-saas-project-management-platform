@@ -159,7 +159,7 @@ router.put('/tasks/:id', async (req, res) => {
     if (due_date) {
       const [[task]] = await db.query('SELECT project_id FROM tasks WHERE task_id = ?', [req.params.id]);
       if (task) {
-        const [[project]] = await db.query('SELECT end_date FROM projects WHERE project_id = ?', [task.project_id]);
+        const [[project]] = await db.query('SELECT COALESCE(end_date,est_end_date) AS end_date FROM projects WHERE project_id = ?', [task.project_id]);
         if (project && project.end_date) {
           if (new Date(due_date) > new Date(project.end_date)) {
             return res.status(400).json({ success: false, error: 'Task deadline cannot be after the project deadline.' });
