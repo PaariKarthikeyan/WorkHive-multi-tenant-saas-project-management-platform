@@ -114,9 +114,10 @@ function openRenewModal() {
 
         <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px">
           ${[
-      { id: 'free', label: 'Free', price: '₹0 / 30 days', desc: 'Up to 3 projects, 5 users', color: '#6b7280' },
-      { id: 'pro', label: 'Pro', price: '₹999 / year', desc: 'Unlimited projects, 25 users', color: '#01696f' },
-      { id: 'enterprise', label: 'Enterprise', price: '₹4999 / year', desc: 'Unlimited everything + priority support', color: '#7a39bb' }
+      { id: 'free', label: 'Free', price: '₹0', desc: '5 projects, 3 users', color: '#6b7280' },
+      { id: 'pro', label: 'Pro', price: '₹299 / month', desc: '50 projects, 20 users', color: '#01696f' },
+      { id: 'ultra', label: 'Ultra', price: '₹499 / month', desc: '200 projects, 100 users', color: '#01696f' },
+      { id: 'enterprise', label: 'Enterprise', price: '₹999 / month', desc: 'Unlimited projects and users', color: '#7c3aed' }
     ].map(p => `
             <label style="
               display:flex;align-items:center;gap:16px;padding:14px 16px;

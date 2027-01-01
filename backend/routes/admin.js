@@ -486,6 +486,7 @@ return res.status(500).json({ success: false, error: 'Failed to load subscriptio
 router.put('/subscription', async (req, res) => {
 const { plan, billing_cycle } = req.body;
 const cycle = billing_cycle || 'monthly';
+if (!['monthly','annual','lifetime'].includes(cycle)) return res.status(400).json({success:false,error:'Invalid cycle.'});
 
 if (!['free', 'pro', 'ultra', 'enterprise'].includes(plan)) {
 return res.status(400).json({ success: false, error: 'Invalid plan.' });
@@ -493,11 +494,7 @@ return res.status(400).json({ success: false, error: 'Invalid plan.' });
 try {
 await db.query('UPDATE tenants SET plan=? WHERE tenant_id=?', [plan, req.user.tenant_id]);
 
-const PLAN_CHARGES = {
-monthly: { free: 0, pro: 299, ultra: 499, enterprise: 999 },
-annual: { free: 0, pro: 2999, ultra: 5099, enterprise: 10099 },
-lifetime: { free: 0, pro: 4999, ultra: 14999, enterprise: 23999 }
-};
+const price = require('../prices');
 
 const period = new Date().toISOString().slice(0, 7);
 const [[existing]] = await db.query(
@@ -506,7 +503,7 @@ const [[existing]] = await db.query(
 );
 
 if (!existing) {
-const base_charge = PLAN_CHARGES[cycle]?.[plan] ?? 0;
+const base_charge = price(plan,cycle);
 
 let interval = '1 MONTH';
 if (cycle === 'annual') interval = '1 YEAR';

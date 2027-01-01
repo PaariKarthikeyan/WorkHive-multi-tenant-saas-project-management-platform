@@ -164,7 +164,7 @@ if (require.main === module) cron.schedule('0 0 1 * *', async () => {
   try {
     const period = new Date().toISOString().slice(0, 7);
     const [tenants] = await db.query(`SELECT tenant_id, plan FROM tenants`);
-    const PLAN_CHARGES = { free: 0, pro: 999, ultra: 2499, enterprise: 4999 };
+    const price = require('./prices');
 
     for (const tenant of tenants) {
       const [[existing]] = await db.query(
@@ -173,7 +173,7 @@ if (require.main === module) cron.schedule('0 0 1 * *', async () => {
       );
       if (existing) continue;
 
-      const base_charge = PLAN_CHARGES[tenant.plan] ?? 0;
+      const base_charge = price(tenant.plan,'monthly');
 
       const [countRows] = await db.query(
         `SELECT
