@@ -204,6 +204,8 @@ Open a terminal in the repository's `database` directory. Use the MySQL client o
 mysql -u root -p saas_pm --execute="source install.sql"
 ```
 
+Existing installations need the SQL files in `database/migrations` applied once in numeric order, followed by `SOURCE saas_pm_triggers.sql;`. Fresh installs already include these changes.
+
 Verify tables exist:
 
 ```bash

@@ -191,4 +191,18 @@ router.put('/password', async (req, res) => {
   }
 });
 
+router.post('/signout-all', async (req,res) => {
+  const { user_id, tenant_id, role, email, session_version } = req.user;
+  const [result] = await db.query(
+    'UPDATE users SET session_version=session_version+1 WHERE user_id=? AND session_version=?',
+    [user_id, session_version]
+  );
+  if (!result.affectedRows) return res.status(401).json({success:false,error:'Session revoked.'});
+  const token = require('jsonwebtoken').sign(
+    {user_id,tenant_id,role,email,session_version:session_version+1},process.env.JWT_SECRET,
+    {expiresIn:process.env.JWT_EXPIRES_IN || '7d'}
+  );
+  res.json({success:true,token});
+});
+
 module.exports = router;

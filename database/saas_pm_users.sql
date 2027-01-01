@@ -26,6 +26,7 @@ CREATE TABLE `users` (
   `notification_email` tinyint(1) NOT NULL DEFAULT '1',
   `notification_sms` tinyint(1) NOT NULL DEFAULT '0',
   `theme_preference` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'system',
+  `session_version` int unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `email` (`email`),
   KEY `idx_users_tenant` (`tenant_id`),

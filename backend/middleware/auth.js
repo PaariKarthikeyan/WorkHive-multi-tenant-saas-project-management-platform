@@ -1,3 +1,4 @@
+const db = require('../db');
 // backend/middleware/auth.js
 // JWT Authentication Middleware
 // Verifies Bearer token on every protected route.
@@ -6,7 +7,7 @@
 
 const jwt = require('jsonwebtoken');
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
   // 1. Extract the token from the Authorization header
   const authHeader = req.headers['authorization'];
 
@@ -32,16 +33,27 @@ const authMiddleware = (req, res, next) => {
 
     // 3. Attach decoded payload to req.user for downstream use
     // decoded contains: { user_id, tenant_id, role, email, iat, exp }
+    const [[user]] = await db.query(
+      `SELECT u.email,u.session_version,r.name AS role FROM users u
+       JOIN roles r USING(role_id) JOIN tenants t USING(tenant_id)
+       WHERE u.user_id=? AND u.tenant_id=? AND u.is_active=1 AND t.is_active=1`,
+      [decoded.user_id,decoded.tenant_id]
+    );
+    if (!user || user.role!==decoded.role || user.session_version!==(decoded.session_version ?? 0)) {
+      return res.status(401).json({success:false,error:'Session revoked. Please sign in.'});
+    }
     req.user = {
+      session_version:user.session_version,
       user_id:   decoded.user_id,
       tenant_id: decoded.tenant_id,
       role:      decoded.role,
-      email:     decoded.email,
+      email:     user.email,
     };
 
     next(); // Token is valid → continue to the route handler
 
   } catch (err) {
+    if (!(err instanceof jwt.JsonWebTokenError)) return next(err);
     // Differentiate between expired and invalid tokens
     if (err.name === 'TokenExpiredError') {
       return res.status(403).json({

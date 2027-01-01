@@ -242,7 +242,7 @@ router.post('/reset-password', async (req, res) => {
     const password_hash = await bcrypt.hash(new_password, 12);
 
     await db.query(
-      'UPDATE users SET password_hash=? WHERE user_id=?',
+      'UPDATE users SET password_hash=?, session_version=session_version+1 WHERE user_id=?',
       [password_hash, user.user_id]
     );
 
@@ -265,7 +265,7 @@ router.post('/verify-2fa', async (req, res) => {
 
   try {
     const [[user]] = await db.query(
-      `SELECT u.user_id, u.tenant_id,
+      `SELECT u.user_id, u.session_version, u.tenant_id,
               CONCAT(u.first_name,' ',u.last_name) AS name, u.email,
               r.name AS role, t.name AS org_name, t.plan
        FROM users u
@@ -280,7 +280,7 @@ router.post('/verify-2fa', async (req, res) => {
 
     // Issue JWT — user is now fully authenticated
     const token = jwt.sign(
-      { user_id: user.user_id, tenant_id: user.tenant_id, role: user.role, email: user.email },
+      { user_id: user.user_id, tenant_id: user.tenant_id, role: user.role, email: user.email, session_version:user.session_version },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
@@ -333,7 +333,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const [[user]] = await db.query(
-      `SELECT u.user_id, u.email, u.password_hash, u.two_factor_enabled,
+      `SELECT u.user_id, u.session_version, u.email, u.password_hash, u.two_factor_enabled,
               u.secondary_email, u.phone, u.is_active, u.tenant_id,
               CONCAT(u.first_name,' ',u.last_name) AS name,
               r.name AS role, t.name AS org_name, t.plan
@@ -402,7 +402,7 @@ router.post('/login', async (req, res) => {
 
     // 2FA not enabled — issue JWT immediately
     const token = jwt.sign(
-      { user_id: user.user_id, tenant_id: user.tenant_id, role: user.role, email: user.email },
+      { user_id: user.user_id, tenant_id: user.tenant_id, role: user.role, email: user.email, session_version:user.session_version },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );

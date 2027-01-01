@@ -10,5 +10,5 @@ test('owner data requires a live designated admin', async () => {
   assert.equal((await request(path,token(2,'manager'))).status, 403);
   assert.equal((await request(path,token())).data.orgs.length, 2);
   await db.query('UPDATE users SET is_active=0 WHERE user_id=1');
-  assert.equal((await request(path,token())).status, 403);
+  assert.equal((await request(path,token())).status, 401);
 });
