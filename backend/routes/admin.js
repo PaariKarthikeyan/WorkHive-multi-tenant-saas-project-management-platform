@@ -269,6 +269,12 @@ return res.status(400).json({ success: false, error: 'team_name and manager_id a
 }
 
 try {
+const [[manager]] = await db.query(
+  `SELECT user_id FROM users JOIN roles USING(role_id)
+   WHERE user_id=? AND tenant_id=? AND is_active=1 AND roles.name='manager'`,
+  [manager_id, req.user.tenant_id]
+);
+if (!manager) return res.status(400).json({success:false,error:'Invalid team manager.'});
 const [existing] = await db.query(
 'SELECT team_id FROM teams WHERE tenant_id = ? AND manager_id = ?',
 [req.user.tenant_id, parseInt(manager_id)]
@@ -314,10 +320,14 @@ router.post('/teams/:id/members', async (req, res) => {
 const { user_id } = req.body;
 if (!user_id) return res.status(400).json({ success: false, error: 'user_id is required.' });
 try {
-await db.query(
-'INSERT IGNORE INTO team_members (team_id, employee_id) VALUES (?, ?)',
-[req.params.id, user_id]
+const [result] = await db.query(
+  `INSERT IGNORE INTO team_members (team_id, employee_id)
+   SELECT t.team_id,u.user_id FROM teams t JOIN users u ON u.tenant_id=t.tenant_id
+   JOIN roles r ON u.role_id=r.role_id
+   WHERE t.team_id=? AND t.tenant_id=? AND u.user_id=? AND u.is_active=1 AND r.name='employee'`,
+  [req.params.id, req.user.tenant_id, user_id]
 );
+if (!result.affectedRows) return res.status(409).json({success:false,error:'Invalid team, employee or duplicate membership.'});
 res.json({ success: true, message: 'Member added to team.' });
 } catch (err) {
 console.error(err);
@@ -328,10 +338,13 @@ res.status(500).json({ success: false, error: 'Failed to add member.' });
 // ── DELETE /api/admin/teams/:id/members/:userId ───────────────────────────────
 router.delete('/teams/:id/members/:userId', async (req, res) => {
 try {
-await db.query(
-'DELETE FROM team_members WHERE team_id=? AND employee_id=?',
-[req.params.id, req.params.userId]
+const [result] = await db.query(
+  `DELETE tm FROM team_members tm JOIN teams t ON t.team_id=tm.team_id
+   JOIN users u ON u.user_id=tm.employee_id AND u.tenant_id=t.tenant_id
+   WHERE tm.team_id=? AND tm.employee_id=? AND t.tenant_id=?`,
+  [req.params.id, req.params.userId, req.user.tenant_id]
 );
+if (!result.affectedRows) return res.status(404).json({success:false,error:'Membership not found.'});
 res.json({ success: true, message: 'Member removed.' });
 } catch (err) {
 console.error(err);
