@@ -245,12 +245,12 @@ WHERE m.team_id = ?
 AND m.message_id NOT IN (
 SELECT message_id FROM team_message_deletions WHERE user_id = ?
 )
-ORDER BY m.created_at ASC
+ORDER BY m.created_at DESC, m.message_id DESC
 LIMIT 50`,
 [membership.team_id, req.user.user_id]
 );
 
-const finalMessages = messages.map(msg => {
+const finalMessages = messages.reverse().map(msg => {
 if (msg.is_deleted) { msg.message = null; }
 return msg;
 });
