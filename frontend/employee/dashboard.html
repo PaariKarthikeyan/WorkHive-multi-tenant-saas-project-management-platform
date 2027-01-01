@@ -964,9 +964,9 @@
                             <i data-lucide="more-vertical" style="width:14px;height:14px"></i>
                           </button>
                           <div class="chat-menu" x-show="openMenu === item.data.message_id" @click.outside="openMenu = null" x-cloak>
-                            <button @click="startReply(item.data)"><i data-lucide="reply" style="width:12px;height:12px;margin-right:4px;display:inline-block;vertical-align:-1px"></i> Reply</button>
-                            <button x-show="item.data.sender_id === user?.user_id" @click="showMsgInfo(item.data)"><i data-lucide="info" style="width:12px;height:12px;margin-right:4px;display:inline-block;vertical-align:-1px"></i> Info</button>
-                            <button class="danger" @click="confirmDelete(item.data)"><i data-lucide="trash-2" style="width:12px;height:12px;margin-right:4px;display:inline-block;vertical-align:-1px"></i> Delete</button>
+                            <button type="button" @click.stop.prevent="startReply(item.data)"><i data-lucide="reply" style="width:12px;height:12px;margin-right:4px;display:inline-block;vertical-align:-1px"></i> Reply</button>
+                            <button type="button" x-show="item.data.sender_id === user?.user_id" @click.stop.prevent="showMsgInfo(item.data)"><i data-lucide="info" style="width:12px;height:12px;margin-right:4px;display:inline-block;vertical-align:-1px"></i> Info</button>
+                            <button type="button" class="danger" @click.stop.prevent="confirmDelete(item.data)"><i data-lucide="trash-2" style="width:12px;height:12px;margin-right:4px;display:inline-block;vertical-align:-1px"></i> Delete</button>
                           </div>
                           <div class="chat-bubble">
                             <div x-show="item.data.is_deleted" style="font-style:italic;opacity:0.6">
@@ -1547,6 +1547,7 @@
           },
 
           async showMsgInfo(msg) {
+            this.openMenu = null;
             this.msgInfo = { ...msg, readers: [] };
             try {
               const res = await api('/api/employee/chat/' + msg.message_id + '/info');
@@ -1558,6 +1559,7 @@
           },
 
           confirmDelete(msg) {
+            this.openMenu = null;
             this.msgToDelete = msg;
             this.modal = 'deleteMsg';
           },
