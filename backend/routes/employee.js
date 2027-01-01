@@ -239,7 +239,7 @@ r.message AS reply_to_message,
 CONCAT(ru.first_name,' ',ru.last_name) AS reply_to_name
 FROM team_messages m
 JOIN users u ON m.sender_id = u.user_id
-LEFT JOIN team_messages r ON m.reply_to_id = r.message_id
+LEFT JOIN team_messages r ON m.reply_to_id = r.message_id AND r.team_id=m.team_id AND r.is_deleted=0
 LEFT JOIN users ru ON r.sender_id = ru.user_id
 WHERE m.team_id = ? 
 AND m.message_id NOT IN (
@@ -279,6 +279,13 @@ const [[membership]] = await db.query(
 );
 if (!membership) return res.status(403).json({ success: false, error: 'Not in a team.' });
 
+if (reply_to_id) {
+  const [[parent]] = await db.query(
+    'SELECT message_id FROM team_messages WHERE message_id=? AND team_id=? AND is_deleted=0',
+    [reply_to_id, membership.team_id]
+  );
+  if (!parent) return res.status(404).json({ success:false, error:'Reply unavailable.' });
+}
 const [result] = await db.query(
 'INSERT INTO team_messages (team_id, sender_id, reply_to_id, message) VALUES (?, ?, ?, ?)',
 [membership.team_id, req.user.user_id, reply_to_id || null, message.trim()]
@@ -292,7 +299,7 @@ r.message AS reply_to_message,
 CONCAT(ru.first_name,' ',ru.last_name) AS reply_to_name
 FROM team_messages m
 JOIN users u ON m.sender_id = u.user_id
-LEFT JOIN team_messages r ON m.reply_to_id = r.message_id
+LEFT JOIN team_messages r ON m.reply_to_id = r.message_id AND r.team_id=m.team_id AND r.is_deleted=0
 LEFT JOIN users ru ON r.sender_id = ru.user_id
 WHERE m.message_id = ?`,
 [result.insertId]
