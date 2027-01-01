@@ -1,3 +1,4 @@
+const transaction = require('../transaction');
 // backend/routes/admin.js
 // All routes require: auth + rbac('admin')
 // Schema fixes: CONCAT(first_name,' ',last_name), role_id→roles, employee_id in team_members
@@ -45,23 +46,24 @@ try {
   const maxProjects = limits.projects ?? -1;
 
   // Call stored procedure
-  await db.query('SET @pid=0, @err=""');
-  await db.query(
-    `CALL sp_create_project(?, ?, ?, ?, ?, ?, ?, ?, ?, @pid, @err)`,
-    [
-      req.user.tenant_id,
-      name,
-      description || null,
-      type || null,
-      priority || 'medium',
-      estimated_end_date || null,
-      team_id || null,
-      req.user.user_id,
-      maxProjects,
-    ]
-  );
-
-  const [[out]] = await db.query('SELECT @pid AS project_id, @err AS error');
+  const out = await transaction(async conn => {
+    await conn.query(
+      `CALL sp_create_project(?, ?, ?, ?, ?, ?, ?, ?, ?, @pid, @err)`,
+      [
+        req.user.tenant_id,
+        name,
+        description || null,
+        type || null,
+        priority || 'medium',
+        estimated_end_date || null,
+        team_id || null,
+        req.user.user_id,
+        maxProjects,
+      ]
+    );
+    const [[result]] = await conn.query('SELECT @pid AS project_id, @err AS error');
+    return result;
+  });
 
   if (out.error) {
     const statusCode = out.error.includes('limit') ? 403 : 409;
@@ -366,21 +368,22 @@ try {
   const [[project]] = await db.query('SELECT project_id FROM projects WHERE project_id=? AND tenant_id=?',
     [project_id,req.user.tenant_id]);
   if (!project) return res.status(404).json({success:false,error:'Project not found.'});
-  await db.query('SET @tid=0, @err=""');
-  await db.query(
-    `CALL sp_create_task(?, ?, ?, ?, ?, ?, ?, @tid, @err)`,
-    [
-      project_id,
-      req.user.user_id,
-      assigned_to || null,
-      name,
-      description || null,
-      priority || 'medium',
-      deadline || null,
-    ]
-  );
-
-  const [[out]] = await db.query('SELECT @tid AS task_id, @err AS error');
+  const out = await transaction(async conn => {
+    await conn.query(
+      `CALL sp_create_task(?, ?, ?, ?, ?, ?, ?, @tid, @err)`,
+      [
+        project_id,
+        req.user.user_id,
+        assigned_to || null,
+        name,
+        description || null,
+        priority || 'medium',
+        deadline || null,
+      ]
+    );
+    const [[result]] = await conn.query('SELECT @tid AS task_id, @err AS error');
+    return result;
+  });
 
   if (out.error) {
     return res.status(400).json({ success: false, error: out.error });
