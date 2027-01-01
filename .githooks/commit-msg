@@ -1,0 +1,6 @@
+#!/bin/sh
+# Keep the proposed message intact so the author can review it.
+if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:.*copilot' "$1"; then
+  echo "Remove the Copilot co-author credit before committing." >&2
+  exit 1
+fi

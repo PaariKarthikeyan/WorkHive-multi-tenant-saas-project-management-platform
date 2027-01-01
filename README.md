@@ -155,6 +155,10 @@ For databases created with older standalone schema or demo scripts, compare the 
 | Owner access returns 403 | Confirm the signed-in user matches the configured owner ID and has an active admin role. |
 | Checkout is unavailable or an invoice stays pending | Check all three Stripe settings, the webhook secret and the provider's delivery log. Open Subscription to review the invoice. |
 
+## Commit attribution
+
+For each fresh clone, run `git config --local core.hooksPath .githooks` from the project root. The hooks reject Copilot co-author credits when committing or pushing. The project also disables automatic co-author credits in GitHub Copilot CLI.
+
 ## Maintainer
 
 Paari Karthikeyan
