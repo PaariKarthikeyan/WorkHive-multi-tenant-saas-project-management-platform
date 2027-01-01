@@ -11,6 +11,8 @@ CREATE TABLE `billing_summary` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `period_start` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `period_end` timestamp NULL DEFAULT NULL,
+  plan enum('free','pro','ultra','enterprise') DEFAULT NULL,
+  billing_cycle enum('monthly','annual','lifetime') NOT NULL DEFAULT 'monthly',
   PRIMARY KEY (`id`),
   KEY `idx_billing_tenant` (`tenant_id`),
   CONSTRAINT `billing_summary_ibfk_1` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`tenant_id`) ON DELETE CASCADE,

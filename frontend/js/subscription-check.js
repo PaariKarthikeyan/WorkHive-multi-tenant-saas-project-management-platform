@@ -169,7 +169,7 @@ async function submitRenewal() {
 
     document.getElementById('renew-modal')?.remove();
     document.getElementById('sub-banner')?.remove();
-    alert(`✅ ${data.message}`);
+    alert(data.message);
     location.reload();
   } catch (err) {
     alert('Renewal failed: ' + err.message);

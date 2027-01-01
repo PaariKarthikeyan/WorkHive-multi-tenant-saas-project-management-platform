@@ -483,46 +483,7 @@ return res.status(500).json({ success: false, error: 'Failed to load subscriptio
 });
 
 // ── PUT /api/admin/subscription ──────────────────────────────────────────────
-router.put('/subscription', async (req, res) => {
-const { plan, billing_cycle } = req.body;
-const cycle = billing_cycle || 'monthly';
-if (!['monthly','annual','lifetime'].includes(cycle)) return res.status(400).json({success:false,error:'Invalid cycle.'});
-
-if (!['free', 'pro', 'ultra', 'enterprise'].includes(plan)) {
-return res.status(400).json({ success: false, error: 'Invalid plan.' });
-}
-try {
-await db.query('UPDATE tenants SET plan=? WHERE tenant_id=?', [plan, req.user.tenant_id]);
-
-const price = require('../prices');
-
-const period = new Date().toISOString().slice(0, 7);
-const [[existing]] = await db.query(
-`SELECT id FROM billing_summary WHERE tenant_id = ? AND billing_period = ?`,
-[req.user.tenant_id, period]
-);
-
-if (!existing) {
-const base_charge = price(plan,cycle);
-
-let interval = '1 MONTH';
-if (cycle === 'annual') interval = '1 YEAR';
-if (cycle === 'lifetime') interval = '99 YEAR';
-
-await db.query(`
-INSERT INTO billing_summary
-(tenant_id, billing_period, period_start, period_end, base_charge, usage_charge, storage_gb, api_calls_used, total_due, status)
-VALUES (?, ?, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ${interval}), ?, 0, 0, 0, ?, 'pending')`,
-[req.user.tenant_id, period, base_charge.toFixed(2), base_charge.toFixed(2)]
-);
-}
-
-res.json({ success: true, message: `Plan updated to ${plan} (${cycle}).` });
-} catch (err) {
-console.error(err);
-res.status(500).json({ success: false, error: 'Failed to update plan.' });
-}
-});
+router.put('/subscription', require('../billing').changePlan);
 
 router.patch('/billing/:id/pay', async (req, res) => {
 try {

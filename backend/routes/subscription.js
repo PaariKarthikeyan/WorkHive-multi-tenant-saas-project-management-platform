@@ -19,29 +19,6 @@ router.get('/status', authenticateToken, checkSubscription, (req, res) => {
 });
 
 // POST /api/subscription/renew
-router.post('/renew', authenticateToken, async (req, res) => {
-  if (req.user.role !== 'admin') {
-    return res.status(403).json({ success: false, error: 'Admin access required.' });
-  }
+router.post('/renew', authenticateToken, require('../middleware/rbac')('admin'), require('../billing').changePlan);
 
-  const { plan } = req.body;
-  const durations = { free: 30, pro: 365, enterprise: 365 };
-  const days = durations[plan] || 30;
-
-  try {
-    await db.query(
-      `UPDATE tenants
-       SET plan=?, subscription_start=CURDATE(),
-           subscription_end=DATE_ADD(CURDATE(), INTERVAL ? DAY),
-           subscription_status='active'
-       WHERE tenant_id=?`,
-      [plan, days, req.user.tenant_id]
-    );
-    res.json({ success: true, message: `Plan updated to ${plan}. Active for ${days} days.` });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: 'Renewal failed.' });
-  }
-});
-
-module.exports = router;                   // ← make sure this is at the bottom
+module.exports = router;

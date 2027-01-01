@@ -159,47 +159,11 @@ if (require.main === module) app.listen(PORT, () => {
   console.log('');
 });
 
-if (require.main === module) cron.schedule('0 0 1 * *', async () => {
-  console.log('⏰ Running monthly billing job...');
+if (require.main === module) cron.schedule('0 0 * * *', async () => {
   try {
-    const period = new Date().toISOString().slice(0, 7);
-    const [tenants] = await db.query(`SELECT tenant_id, plan FROM tenants`);
-    const price = require('./prices');
-
-    for (const tenant of tenants) {
-      const [[existing]] = await db.query(
-        `SELECT id FROM billing_summary WHERE tenant_id = ? AND billing_period = ?`,
-        [tenant.tenant_id, period]
-      );
-      if (existing) continue;
-
-      const base_charge = price(tenant.plan,'monthly');
-
-      const [countRows] = await db.query(
-        `SELECT
-        (SELECT COUNT(*) FROM tasks t
-        JOIN projects p ON t.project_id = p.project_id
-        WHERE p.tenant_id = ?) AS total_tasks,
-        (SELECT COUNT(*) FROM users
-        WHERE tenant_id = ? AND is_active = 1) AS active_users`,
-        [tenant.tenant_id, tenant.tenant_id]
-      );
-      const counts = countRows[0] || { total_tasks: 0, active_users: 0 };
-
-      const usage_charge = (counts.total_tasks * 0.5) + (counts.active_users * 10);
-      const total_due = base_charge + usage_charge;
-
-      await db.query(
-        `INSERT INTO billing_summary
-          (tenant_id, billing_period, base_charge, usage_charge, storage_gb, api_calls_used, total_due, status)
-         VALUES (?, ?, ?, ?, 0, ?, ?, 'pending')`,
-        [tenant.tenant_id, period, base_charge.toFixed(2),
-        usage_charge.toFixed(2), counts.total_tasks, total_due.toFixed(2)]
-      );
-    }
-    console.log(`✅ Billing complete for ${tenants.length} tenants — ${period}`);
+    await require('./billing').renewDue();
   } catch (err) {
-    console.error('❌ Billing cron error:', err);
+    console.error('Renewal invoice error:',err);
   }
 });
 

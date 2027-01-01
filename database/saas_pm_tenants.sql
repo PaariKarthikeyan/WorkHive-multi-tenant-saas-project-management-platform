@@ -9,6 +9,6 @@ CREATE TABLE `tenants` (
   `subscription_start` date DEFAULT NULL,
   `subscription_end` date DEFAULT NULL,
   `subscription_status` enum('active','expired','trial') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'trial',
-  `billing_cycle` enum('monthly','annual') COLLATE utf8mb4_unicode_ci DEFAULT 'monthly',
+  `billing_cycle` enum('monthly','annual','lifetime') NOT NULL DEFAULT 'monthly',
   PRIMARY KEY (`tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
