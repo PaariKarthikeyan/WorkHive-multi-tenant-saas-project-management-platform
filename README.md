@@ -170,6 +170,7 @@ DB_NAME=saas_pm
 
 # JWT Secret Key
 # Generate one: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+PLATFORM_OWNER_USER_ID=   # Set to an existing trusted admin ID to enable owner.html
 JWT_SECRET=replace_with_a_long_random_string   # ← CHANGE THIS
 
 # CORS (must match your frontend URL exactly)

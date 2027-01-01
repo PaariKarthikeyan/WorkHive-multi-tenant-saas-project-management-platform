@@ -386,7 +386,14 @@ function ownerApp() {
     async loadData() {
       this.loading = true;
       try {
-        const res  = await fetch(`${API}/api/owner/organisations`);
+        const res  = await fetch(`${API}/api/owner/organisations`, {
+          headers: { Authorization: 'Bearer ' + localStorage.getItem('token') }
+        });
+        if (res.status === 401 || res.status === 403) {
+          alert('Sign in with your platform owner account.');
+          location.href = 'login.html';
+          return;
+        }
         const data = await res.json();
         if (data.success) {
           this.orgs        = data.data.orgs;

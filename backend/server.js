@@ -100,8 +100,19 @@ app.get('/api/health', (req, res) => {
 });
 
 const ownerRoutes = require('./routes/owner');
-// Add after existing routes (no auth for simplicity — add a secret key in production)
-app.use('/api/owner', ownerRoutes);
+// The platform owner must be explicitly configured by the operator.
+app.use('/api/owner', auth, rbac('admin'), async (req, res, next) => {
+  if (String(req.user.user_id) !== process.env.PLATFORM_OWNER_USER_ID) {
+    return res.status(403).json({ success: false, error: 'Platform owner access required.' });
+  }
+  const [[owner]] = await db.query(
+    `SELECT u.user_id FROM users u JOIN roles r ON r.role_id=u.role_id
+     WHERE u.user_id=? AND u.tenant_id=? AND u.is_active=1 AND r.name='admin'`,
+    [req.user.user_id, req.user.tenant_id]
+  );
+  if (!owner) return res.status(403).json({ success: false, error: 'Inactive owner.' });
+  next();
+}, ownerRoutes);
 
 // ════════════════════════════════════════════════
 //  ERROR HANDLING
