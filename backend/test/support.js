@@ -42,19 +42,15 @@ before(async () => {
   await connection.query('CREATE DATABASE ' + schema + ' CHARACTER SET utf8mb4');
   await connection.query('USE ' + schema);
   const dir = path.join(__dirname, '../../database');
-  await connection.query('SET FOREIGN_KEY_CHECKS=0');
-  for (const f of fs.readdirSync(dir).filter(f => /^saas_pm_.*\.sql$/.test(f))) {
-    const source = fs.readFileSync(path.join(dir, f), 'utf8');
-    if (f.endsWith('_triggers.sql')) continue;
-    const ddl = source.match(/CREATE TABLE [\s\S]*?ENGINE=.*?;/)[0];
-    await connection.query(ddl.replace(/AUTO_INCREMENT=\d+/, ''));
+  const files=fs.readFileSync(path.join(dir,'schema.sql'),'utf8').trim().split(/\r?\n/);
+  for (const source of files) {
+    await connection.query(fs.readFileSync(path.join(dir,source.slice(7,-1)),'utf8'));
   }
-  await connection.query('SET FOREIGN_KEY_CHECKS=1');
+  await connection.query(fs.readFileSync(path.join(dir,'seed.sql'),'utf8'));
   const triggers = fs.readFileSync(path.join(dir,'saas_pm_triggers.sql'),'utf8');
   for (const sql of triggers.split('DELIMITER $$')[1].split('DELIMITER ;')[0].split('$$')) {
     if (sql.trim()) await connection.query(sql);
   }
-  await connection.query("INSERT INTO roles VALUES (1,'admin','[]'),(2,'manager','[]'),(3,'employee','[]')");
   await connection.query("INSERT INTO tenants (name) VALUES ('A'),('B')");
   const hash = await bcrypt.hash('Fixture123!', 4);
   for (let i = 1; i <= 6; i++) {
