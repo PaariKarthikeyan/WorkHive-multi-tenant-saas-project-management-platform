@@ -199,39 +199,10 @@ CREATE DATABASE saas_pm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE saas_pm;
 ```
 
-Then import all schema files from the `database/` folder:
+Open a terminal in the repository's `database` directory. Use the MySQL client on Windows, macOS or Linux with a new, empty database. The installer loads all tables before the triggers and procedures.
 
-```bash
-cd database
-
-# macOS / Linux — import all at once
-for f in saas_pm_*.sql; do
-  mysql -u root -p saas_pm < "$f"
-done
-
-# Windows — run each line individually
-mysql -u root -p saas_pm < saas_pm_tenants.sql
-mysql -u root -p saas_pm < saas_pm_roles.sql
-mysql -u root -p saas_pm < saas_pm_users.sql
-mysql -u root -p saas_pm < saas_pm_attendance.sql
-mysql -u root -p saas_pm < saas_pm_teams.sql
-mysql -u root -p saas_pm < saas_pm_team_members.sql
-mysql -u root -p saas_pm < saas_pm_projects.sql
-mysql -u root -p saas_pm < saas_pm_tasks.sql
-mysql -u root -p saas_pm < saas_pm_task_files.sql
-mysql -u root -p saas_pm < saas_pm_project_files.sql
-mysql -u root -p saas_pm < saas_pm_notifications.sql
-mysql -u root -p saas_pm < saas_pm_activity_logs.sql
-mysql -u root -p saas_pm < saas_pm_leave_requests.sql
-mysql -u root -p saas_pm < saas_pm_subscriptions.sql
-mysql -u root -p saas_pm < saas_pm_billing_summary.sql
-mysql -u root -p saas_pm < saas_pm_monthly_reports.sql
-mysql -u root -p saas_pm < saas_pm_analytics_summary.sql
-mysql -u root -p saas_pm < saas_pm_queries.sql
-mysql -u root -p saas_pm < saas_pm_team_messages.sql
-mysql -u root -p saas_pm < saas_pm_team_message_deletions.sql
-mysql -u root -p saas_pm < saas_pm_team_message_reads.sql
-mysql -u root -p saas_pm < saas_pm_tenant_metrics.sql
+```sh
+mysql -u root -p saas_pm --execute="source install.sql"
 ```
 
 Verify tables exist:

@@ -76,4 +76,4 @@ after(async () => {
     await connection.end();
   }
 });
-module.exports = { db, token, request, mail, jobs };
+module.exports = { schema, db, token, request, mail, jobs };
