@@ -1363,6 +1363,11 @@ document.querySelectorAll('.feat-card, .tech-card, .role-card, .step-card, .pric
 
   function switchTab(tab) {
     current = tab;
+    document.querySelectorAll('a[href^="register.html?plan="]').forEach(link=>{
+      const url = new URL(link.href);
+      url.searchParams.set('cycle',tab);
+      link.href = url.href;
+    });
     tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
     const periodText = tab === 'monthly' ? '/ mo' : tab === 'annual' ? '/ yr' : 'once';
     periods.forEach(p => p.textContent = periodText);

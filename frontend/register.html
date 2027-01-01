@@ -679,6 +679,12 @@
         <div>
           <h2>Choose your plan</h2>
           <p>Select the plan that best fits your team size and needs.</p>
+          <label for="signup-cycle">Billing cycle</label>
+          <select id="signup-cycle" x-model="billingCycle">
+            <option value="monthly">Monthly</option>
+            <option value="annual">Annual</option>
+            <option value="lifetime">Lifetime</option>
+          </select>
           <div class="plan-options">
             <div class="plan-opt" :class="{selected: selectedPlan==='free'}" @click="selectedPlan='free'">
               <div class="plan-selected-indicator">
@@ -692,21 +698,21 @@
                 <svg width="10" height="10" fill="none" stroke="white" stroke-width="2.5"><path d="M1.5 5l2.5 2.5 4.5-4.5"/></svg>
               </div>
               <div class="name">Pro</div>
-              <div class="price">₹299/mo · 20 users, 50 projects</div>
+              <div class="price"><span x-text="billingCycle==='annual' ? '₹2,999/year' : billingCycle==='lifetime' ? '₹4,999 once' : '₹299/mo'"></span> · 20 users, 50 projects</div>
             </div>
             <div class="plan-opt" :class="{selected: selectedPlan==='ultra'}" @click="selectedPlan='ultra'">
               <div class="plan-selected-indicator">
                 <svg width="10" height="10" fill="none" stroke="white" stroke-width="2.5"><path d="M1.5 5l2.5 2.5 4.5-4.5"/></svg>
               </div>
               <div class="name">Ultra</div>
-              <div class="price">₹499/mo · 100 users, 200 projects</div>
+              <div class="price"><span x-text="billingCycle==='annual' ? '₹5,099/year' : billingCycle==='lifetime' ? '₹14,999 once' : '₹499/mo'"></span> · 100 users, 200 projects</div>
             </div>
             <div class="plan-opt" :class="{selected: selectedPlan==='enterprise'}" @click="selectedPlan='enterprise'">
               <div class="plan-selected-indicator">
                 <svg width="10" height="10" fill="none" stroke="white" stroke-width="2.5"><path d="M1.5 5l2.5 2.5 4.5-4.5"/></svg>
               </div>
               <div class="name">Enterprise</div>
-              <div class="price">₹999/mo · Unlimited users and projects</div>
+              <div class="price"><span x-text="billingCycle==='annual' ? '₹10,099/year' : billingCycle==='lifetime' ? '₹23,999 once' : '₹999/mo'"></span> · Unlimited users and projects</div>
             </div>
           </div>
           <p x-show="apiError" x-text="apiError" role="alert"></p>
@@ -742,7 +748,7 @@
         },
         errors:{}, apiError:'', loading:false,
         showPlanModal:false, showSuccess:false,
-        selectedPlan:'free',
+        selectedPlan:'free', billingCycle:'monthly',
 
         validate() {
           this.errors = {};
@@ -773,6 +779,8 @@
           if (!this.validate()) return;
           const query = new URLSearchParams(location.search);
           const plan = query.get('plan');
+          const cycle = query.get('cycle');
+          this.billingCycle = ['monthly','annual','lifetime'].includes(cycle) ? cycle : 'monthly';
           if (['free','pro','ultra','enterprise'].includes(plan)) this.selectedPlan = plan;
           this.showPlanModal = true;
         },
@@ -794,7 +802,7 @@
                 phone: this.form.phone,
                 two_factor_enabled: this.form.twofactorenabled,
                 plan: this.selectedPlan,
-                billing_cycle: 'monthly',
+                billing_cycle: this.selectedPlan==='free' ? 'monthly' : this.billingCycle,
               }),
             });
             const data = await res.json();
