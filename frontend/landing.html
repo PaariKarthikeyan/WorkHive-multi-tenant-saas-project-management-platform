@@ -1276,7 +1276,7 @@ footer {
       <ul>
         <li><a href="register.html">Register</a></li>
         <li><a href="login.html">Login</a></li>
-        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a id="dashboard-link" href="login.html">Dashboard</a></li>
       </ul>
     </div>
     <div class="footer-col">
@@ -1383,6 +1383,15 @@ document.querySelectorAll('.feat-card, .tech-card, .role-card, .step-card, .pric
   tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
 })();
 
+</script>
+<script>
+  const dashboards = ['admin','manager','employee'];
+  try {
+    const role = JSON.parse(localStorage.getItem('user'))?.role;
+    if (localStorage.getItem('token') && dashboards.includes(role)) {
+      document.getElementById('dashboard-link').href = role + '/dashboard.html';
+    }
+  } catch { /* Invalid saved sessions start at login. */ }
 </script>
 </body>
 </html>

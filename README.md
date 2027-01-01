@@ -62,7 +62,6 @@ saas-project/
 │   ├── landing.html             # Home / marketing page
 │   ├── login.html               # Login page
 │   ├── register.html            # Sign up page
-│   ├── dashboard.html           # Main app (all roles)
 │   ├── profile.html             # Profile management
 │   └── attendance.html          # Attendance page
 │
@@ -269,7 +268,9 @@ With both servers running, open your browser:
 | Landing | `http://localhost:5500/landing.html` |
 | Register | `http://localhost:5500/register.html` |
 | Login | `http://localhost:5500/login.html` |
-| Dashboard | `http://localhost:5500/dashboard.html` |
+| Admin | `http://localhost:5500/admin/dashboard.html` |
+| Manager | `http://localhost:5500/manager/dashboard.html` |
+| Employee | `http://localhost:5500/employee/dashboard.html` |
 | API Base | `http://localhost:3000/api` |
 
 The first registered account automatically becomes **Admin**.
