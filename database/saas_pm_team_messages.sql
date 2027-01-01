@@ -47,7 +47,6 @@ CREATE TABLE `team_messages` (
 
 LOCK TABLES `team_messages` WRITE;
 /*!40000 ALTER TABLE `team_messages` DISABLE KEYS */;
-INSERT INTO `team_messages` VALUES (1,1,4,'@Priya Nair hello','2026-04-01 11:34:58',NULL,0),(2,1,4,'g','2026-04-02 12:03:20',NULL,0),(3,1,5,'good','2026-04-03 22:01:11',NULL,0),(4,1,5,'happy','2026-04-03 22:01:14',NULL,0),(5,1,5,'now','2026-04-03 22:01:16',NULL,0),(6,1,5,'then','2026-04-03 22:01:19',NULL,0),(7,1,5,'hello','2026-04-03 22:10:54',NULL,0);
 /*!40000 ALTER TABLE `team_messages` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

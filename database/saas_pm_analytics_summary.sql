@@ -44,7 +44,6 @@ CREATE TABLE `analytics_summary` (
 
 LOCK TABLES `analytics_summary` WRITE;
 /*!40000 ALTER TABLE `analytics_summary` DISABLE KEYS */;
-INSERT INTO `analytics_summary` VALUES (1,4,3,12,7,3,2,2,5,'2026-03-30 13:44:10'),(2,3,3,9,5,2,2,2,4,'2026-03-30 13:44:10'),(3,1,1,3,1,1,1,0,1,'2026-03-30 13:44:10'),(4,0,0,0,0,0,0,0,0,'2026-03-31 13:25:23'),(5,0,0,0,0,0,0,0,0,'2026-04-03 20:49:30');
 /*!40000 ALTER TABLE `analytics_summary` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

@@ -42,7 +42,6 @@ CREATE TABLE `teams` (
 
 LOCK TABLES `teams` WRITE;
 /*!40000 ALTER TABLE `teams` DISABLE KEYS */;
-INSERT INTO `teams` VALUES (1,1,'Alpha Dev Team',2,'2026-03-30 13:44:10'),(2,1,'Beta QA Team',3,'2026-03-30 13:44:10'),(3,2,'Core Engineering',10,'2026-03-30 13:44:10'),(4,2,'Product & Design',11,'2026-03-30 13:44:10'),(5,5,'Varun followers',23,'2026-04-03 20:53:00');
 /*!40000 ALTER TABLE `teams` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

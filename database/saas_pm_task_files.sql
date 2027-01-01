@@ -44,7 +44,6 @@ CREATE TABLE `task_files` (
 
 LOCK TABLES `task_files` WRITE;
 /*!40000 ALTER TABLE `task_files` DISABLE KEYS */;
-INSERT INTO `task_files` VALUES (1,1,4,'login-ui-screenshot.png','/files/tasks/1/login-ui-screenshot.png',204800,'2026-03-30 13:44:10'),(2,1,4,'login-test-results.txt','/files/tasks/1/login-test-results.txt',10240,'2026-03-30 13:44:10'),(4,13,12,'airflow-dag-config.py','/files/tasks/13/airflow-dag-config.py',15360,'2026-03-30 13:44:10'),(5,17,12,'Dockerfile.backend','/files/tasks/17/Dockerfile.backend',4096,'2026-03-30 13:44:10'),(6,18,13,'github-actions-ci.yml','/files/tasks/18/github-actions-ci.yml',8192,'2026-03-30 13:44:10'),(7,23,18,'landing-page-preview.png','/files/tasks/23/landing-page-preview.png',512000,'2026-03-30 13:44:10');
 /*!40000 ALTER TABLE `task_files` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

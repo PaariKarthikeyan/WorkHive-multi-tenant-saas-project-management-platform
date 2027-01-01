@@ -44,7 +44,6 @@ CREATE TABLE `subscriptions` (
 
 LOCK TABLES `subscriptions` WRITE;
 /*!40000 ALTER TABLE `subscriptions` DISABLE KEYS */;
-INSERT INTO `subscriptions` VALUES (1,1,'pro','Pro Monthly','active','2026-03-01','2026-03-31',1,'2026-03-30 13:44:10'),(2,2,'ultra','Ultra Annual','active','2026-01-01','2026-12-31',1,'2026-03-30 13:44:10'),(3,3,'free','Free Forever','active','2026-02-01',NULL,1,'2026-03-30 13:44:10');
 /*!40000 ALTER TABLE `subscriptions` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

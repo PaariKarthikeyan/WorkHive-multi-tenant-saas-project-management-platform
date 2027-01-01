@@ -39,7 +39,6 @@ CREATE TABLE `team_message_deletions` (
 
 LOCK TABLES `team_message_deletions` WRITE;
 /*!40000 ALTER TABLE `team_message_deletions` DISABLE KEYS */;
-INSERT INTO `team_message_deletions` VALUES (6,5,'2026-04-03 22:11:02');
 /*!40000 ALTER TABLE `team_message_deletions` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

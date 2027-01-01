@@ -39,7 +39,6 @@ CREATE TABLE `team_message_reads` (
 
 LOCK TABLES `team_message_reads` WRITE;
 /*!40000 ALTER TABLE `team_message_reads` DISABLE KEYS */;
-INSERT INTO `team_message_reads` VALUES (1,5,'2026-04-03 22:10:48'),(2,5,'2026-04-03 22:10:48'),(3,4,'2026-04-03 22:11:07'),(4,4,'2026-04-03 22:11:07'),(5,4,'2026-04-03 22:11:07'),(6,4,'2026-04-03 22:11:07'),(7,4,'2026-04-03 22:11:07');
 /*!40000 ALTER TABLE `team_message_reads` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

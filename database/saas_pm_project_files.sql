@@ -44,7 +44,6 @@ CREATE TABLE `project_files` (
 
 LOCK TABLES `project_files` WRITE;
 /*!40000 ALTER TABLE `project_files` DISABLE KEYS */;
-INSERT INTO `project_files` VALUES (1,1,1,'portal-wireframes-v2.fig','/files/projects/1/portal-wireframes-v2.fig',2457600,'2026-03-30 13:44:10'),(2,1,2,'design-system-guidelines.pdf','/files/projects/1/design-system-guidelines.pdf',1024000,'2026-03-30 13:44:10'),(5,5,9,'ml-model-architecture.pdf','/files/projects/5/ml-model-architecture.pdf',1536000,'2026-03-30 13:44:10'),(6,5,10,'training-data-sample.csv','/files/projects/5/training-data-sample.csv',10485760,'2026-03-30 13:44:10'),(7,6,9,'infrastructure-diagram.draw','/files/projects/6/infrastructure-diagram.draw',204800,'2026-03-30 13:44:10'),(8,8,16,'mvp-roadmap-v1.xlsx','/files/projects/8/mvp-roadmap-v1.xlsx',307200,'2026-03-30 13:44:10');
 /*!40000 ALTER TABLE `project_files` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

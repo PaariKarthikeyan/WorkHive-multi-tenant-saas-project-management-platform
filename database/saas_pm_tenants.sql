@@ -44,7 +44,6 @@ CREATE TABLE `tenants` (
 
 LOCK TABLES `tenants` WRITE;
 /*!40000 ALTER TABLE `tenants` DISABLE KEYS */;
-INSERT INTO `tenants` VALUES (1,'TechCorp India Pvt. Ltd.','pro',NULL,1,'2026-03-30 13:44:10','2026-04-01 14:12:26','2026-04-01','2026-05-01','trial','monthly'),(2,'Innovatech Solutions','ultra',NULL,1,'2026-03-30 13:44:10','2026-04-01 14:12:26','2026-04-01','2026-05-01','trial','monthly'),(3,'StartupNest Labs','free',NULL,1,'2026-03-30 13:44:10','2026-04-01 14:12:26','2026-04-01','2026-05-01','trial','monthly'),(4,'Paari Pvt. Ltd.','ultra',NULL,1,'2026-03-31 13:25:23','2026-04-03 07:18:44','2026-04-02','2026-05-02','active','monthly'),(5,'Varun Pvt Ltd','ultra',NULL,1,'2026-04-03 20:49:30','2026-04-03 21:54:13',NULL,NULL,'trial','monthly');
 /*!40000 ALTER TABLE `tenants` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
