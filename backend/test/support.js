@@ -15,7 +15,10 @@ process.env.NODE_ENV = 'test';
 const mail = [];
 require('nodemailer').createTransport = () => ({
   verify: cb => cb(null, true),
-  sendMail: async msg => mail.push(msg)
+  sendMail: async msg => {
+    if (mail.fail) throw new Error('Test delivery failure');
+    mail.push(msg);
+  }
 });
 const jobs = [];
 require('node-cron').schedule = (spec, fn) => jobs.push(fn);

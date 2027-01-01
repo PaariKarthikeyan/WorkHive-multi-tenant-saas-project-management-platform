@@ -336,6 +336,10 @@ The first registered account automatically becomes **Admin**.
 
 ---
 
+### Verification delivery
+
+Set EMAIL_USER and EMAIL_PASS to the Gmail address and app password for recovery and two-factor emails. Phone recovery uses SMS_GATEWAY_URL (HTTPS) with SMS_GATEWAY_TOKEN as a bearer token. The gateway must accept a JSON POST with `to` and `message` and respond with HTTP 2xx on acceptance. Missing configuration or failed delivery returns an error.
+
 ## Troubleshooting
 
 ### `Cannot find module 'express'`

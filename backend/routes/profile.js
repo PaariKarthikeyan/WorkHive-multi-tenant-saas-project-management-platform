@@ -88,6 +88,9 @@ router.put('/security', async (req, res) => {
   const { secondary_email, phone, two_factor_enabled, otp } = req.body;
   const { email: work_email } = req.user;
 
+  if (two_factor_enabled && !secondary_email) {
+    return res.status(400).json({success:false,error:'Two-factor authentication requires a secondary email.'});
+  }
   if (secondary_email && secondary_email.toLowerCase() === work_email.toLowerCase()) {
     return res.status(400).json({ success: false, error: 'Secondary email must be different from your work email.' });
   }
@@ -134,7 +137,8 @@ router.put('/security', async (req, res) => {
             `
           });
         } catch (e) {
-          console.error('OTP email send failed:', e.message);
+          await codes.consume(req.user.user_id,'security:'+secondary_email,newOtp);
+          return res.status(503).json({success:false,error:'Unable to send verification email.'});
         }
         
         return res.json({ success: true, requires_otp: true, message: 'OTP sent to your old secondary email.' });

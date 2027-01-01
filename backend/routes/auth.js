@@ -124,7 +124,7 @@ router.post('/register', async (req, res) => {
 
 
 // ─── POST /api/auth/forgot-password ──────────────────────────
-// Send reset link to secondary_email or phone (phone = log for now)
+// Deliver a password reset code to the verified recovery contact.
 router.post('/forgot-password', async (req, res) => {
   const { work_email, identifier } = req.body;
 
@@ -158,7 +158,7 @@ router.post('/forgot-password', async (req, res) => {
     const otp = await codes.issue(user.user_id, 'reset');
 
     // Send to secondary email
-    if (user.secondary_email && user.secondary_email === identifier) {
+    if (user.secondary_email && user.secondary_email.toLowerCase() === identifier.toLowerCase()) {
       try {
         await transporter.sendMail({
           from: `"ProjexPM Security" <${process.env.EMAIL_USER}>`,
@@ -170,7 +170,7 @@ router.post('/forgot-password', async (req, res) => {
               <p>Hi ${user.name},</p>
               <p>Your OTP code is:</p>
               <div style="font-size:42px;font-weight:800;letter-spacing:10px;color:#01696f;padding:16px 0">${otp}</div>
-              <p>This code expires in <strong>15 minutes</strong>.</p>
+              <p>This code expires in <strong>10 minutes</strong>.</p>
               <p style="color:#999;font-size:12px">If you didn't request this, ignore this email.</p>
             </div>
           `
@@ -178,14 +178,27 @@ router.post('/forgot-password', async (req, res) => {
         console.log('✅ OTP sent to:', user.secondary_email);
       } catch (e) {
         console.error('❌ Email failed:', e.message);
-        return res.status(500).json({ success: false, error: 'Failed to send OTP. Please try again.' });
+        await codes.consume(user.user_id,'reset',otp);
+        return res.status(503).json({ success: false, error: 'Failed to send OTP. Please try again.' });
       }
     }
 
-    // Send to phone (Twilio/MSG91)
-    if (user.phone && user.phone === identifier) {
-      console.log(`📱 SMS OTP for ${user.phone}: ${otp}`);
-      // TODO: Twilio integration
+    else if (user.phone && user.phone === identifier) {
+      try {
+        const { SMS_GATEWAY_URL, SMS_GATEWAY_TOKEN } = process.env;
+        if (!SMS_GATEWAY_URL?.startsWith('https://') || !SMS_GATEWAY_TOKEN) throw Error('SMS unavailable');
+        const response = await fetch(SMS_GATEWAY_URL, {
+          method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
+          headers:{ Authorization:'Bearer '+SMS_GATEWAY_TOKEN, 'Content-Type':'application/json' },
+          body:JSON.stringify({ to:user.phone, message:'Your password reset code is '+otp+'. It expires in 10 minutes.' })
+        });
+        if (!response.ok) throw Error('SMS failed');
+      } catch {
+        await codes.consume(user.user_id,'reset',otp);
+        return res.status(503).json({success:false,error:'SMS unavailable. Try recovery by email.'});
+      }
+    } else {
+      return res.status(400).json({success:false,error:'Invalid recovery contact.'});
     }
 
     res.json({
@@ -343,6 +356,7 @@ router.post('/login', async (req, res) => {
 
     // ── 2FA CHECK ──────────────────────────────────────────────
     if (user.two_factor_enabled) {
+      if (!user.secondary_email) return res.status(409).json({success:false,error:'Recovery email missing. Contact your administrator.'});
       const otp = await codes.issue(user.user_id, 'login');
 
       // Send OTP to secondary email
@@ -371,7 +385,8 @@ router.post('/login', async (req, res) => {
           });
         } catch (emailErr) {
           console.error('2FA email send failed:', emailErr.message);
-          // Still return requires_2fa — don't block login over email failure
+          await codes.consume(user.user_id,'login',otp);
+          return res.status(503).json({success:false,error:'Verification email unavailable. Please try again later.'});
         }
       }
 
