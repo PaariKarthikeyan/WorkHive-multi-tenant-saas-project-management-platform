@@ -141,10 +141,27 @@ SOURCE migrations/013_checkout.sql;
 SOURCE migrations/018_sessions.sql;
 -- Pause project and task writes until the triggers have been reloaded.
 SOURCE migrations/019_recalculate_analytics.sql;
+SOURCE migrations/020_verified_invoice_plans.sql;
 SOURCE saas_pm_triggers.sql;
 ```
 
 For databases created with older standalone schema or demo scripts, compare the existing columns against [schema.sql](database/schema.sql) and its table definitions before migrating. Review legacy pending invoices and existing paid coverage dates, since older invoices may lack the plan and billing cycle needed for verified checkout.
+
+### Recovering missing invoice plans
+
+Migration 020 lists pending invoices that need review. With no verified records supplied, it only reports those invoices. Check the original invoice or an itemised checkout record for the requested plan and billing cycle. A workspace can request a plan change before payment, and migration 012 assigns a default monthly cycle to old invoices. A current subscription or a price match alone cannot establish the requested plan.
+
+For verified invoices, set the following variable in the same MySQL session and run 020 again from the database folder. Replace the sample values with your own verified details. Use one object per invoice and provide the total as a string with two decimal places.
+
+```sql
+SET @verified_invoice_plans = JSON_ARRAY(
+  JSON_OBJECT('id', 123, 'tenant_id', 45, 'billing_period', '2026-05',
+              'billing_cycle', 'monthly', 'total_due', '299.00', 'plan', 'pro')
+);
+-- Run the SOURCE command for migration 020 from the upgrade block above.
+```
+
+The migration fills a missing plan only when a single record matches the pending invoice, tenant, period, cycle and amount. It skips invoices with a checkout ID and clears the session variable after use. Review any rows returned by the final query. Pending invoices with a missing plan require verification before checkout.
 
 ## Troubleshooting
 
