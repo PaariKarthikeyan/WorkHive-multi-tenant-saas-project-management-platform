@@ -139,6 +139,8 @@ USE saas_pm;
 SOURCE migrations/012_billing.sql;
 SOURCE migrations/013_checkout.sql;
 SOURCE migrations/018_sessions.sql;
+-- Pause project and task writes until the triggers have been reloaded.
+SOURCE migrations/019_recalculate_analytics.sql;
 SOURCE saas_pm_triggers.sql;
 ```
 
