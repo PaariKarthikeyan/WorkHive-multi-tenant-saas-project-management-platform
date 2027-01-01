@@ -1,3 +1,4 @@
+const codes = require('../verification');
 const express  = require('express');
 const router   = express.Router();
 const db       = require('../db');
@@ -116,9 +117,7 @@ router.put('/security', async (req, res) => {
     if (changingSecondary) {
       if (!otp) {
         // Generate and send OTP
-        const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiry = new Date(Date.now() + 10 * 60 * 1000);
-        await db.query('UPDATE users SET reset_token=?, reset_token_expiry=? WHERE user_id=?', [newOtp, expiry, req.user.user_id]);
+        const newOtp = await codes.issue(req.user.user_id, 'security:'+secondary_email);
         
         try {
           await transporter.sendMail({
@@ -141,11 +140,11 @@ router.put('/security', async (req, res) => {
         return res.json({ success: true, requires_otp: true, message: 'OTP sent to your old secondary email.' });
       } else {
         // Verify OTP
-        const [[verify]] = await db.query('SELECT reset_token FROM users WHERE user_id=? AND reset_token=? AND reset_token_expiry > NOW()', [req.user.user_id, otp]);
+        const verify = await codes.consume(req.user.user_id,'security:'+secondary_email,otp);
         if (!verify) {
           return res.status(400).json({ success: false, error: 'Invalid or expired OTP.' });
         }
-        await db.query('UPDATE users SET reset_token=NULL, reset_token_expiry=NULL WHERE user_id=?', [req.user.user_id]);
+
       }
     }
 

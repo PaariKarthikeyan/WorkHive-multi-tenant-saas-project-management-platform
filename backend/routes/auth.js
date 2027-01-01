@@ -1,3 +1,4 @@
+const codes = require('../verification');
 // backend/routes/auth.js
 // Public routes — no auth middleware needed
 // POST /api/auth/register  → Create tenant + admin user
@@ -154,13 +155,7 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     const user = users[0];
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiry = new Date(Date.now() + 15 * 60 * 1000);
-
-    await db.query(
-      'UPDATE users SET reset_token=?, reset_token_expiry=? WHERE user_id=?',
-      [otp, expiry, user.user_id]
-    );
+    const otp = await codes.issue(user.user_id, 'reset');
 
     // Send to secondary email
     if (user.secondary_email && user.secondary_email === identifier) {
@@ -208,9 +203,9 @@ router.post('/forgot-password', async (req, res) => {
 
 // ─── POST /api/auth/reset-password ───────────────────────────
 router.post('/reset-password', async (req, res) => {
-  const { identifier, otp, new_password } = req.body;
+  const { work_email, identifier, otp, new_password } = req.body;
 
-  if (!identifier || !otp || !new_password) {
+  if (!work_email || !identifier || !otp || !new_password) {
     return res.status(400).json({ success: false, error: 'All fields are required.' });
   }
   if (new_password.length < 8) {
@@ -219,12 +214,8 @@ router.post('/reset-password', async (req, res) => {
 
   try {
     const [users] = await db.query(
-      `SELECT user_id, reset_token, reset_token_expiry
-       FROM users
-       WHERE (secondary_email=? OR phone=?)
-         AND reset_token=?
-         AND reset_token_expiry > NOW()`,
-      [identifier, identifier, otp]
+      `SELECT user_id FROM users WHERE email=? AND (secondary_email=? OR phone=?) AND is_active=1`,
+      [work_email, identifier, identifier]
     );
 
     if (users.length === 0) {
@@ -232,10 +223,13 @@ router.post('/reset-password', async (req, res) => {
     }
 
     const user = users[0];
+    if (!await codes.consume(user.user_id,'reset',otp)) {
+      return res.status(400).json({success:false,error:'Invalid or expired code.'});
+    }
     const password_hash = await bcrypt.hash(new_password, 12);
 
     await db.query(
-      'UPDATE users SET password_hash=?, reset_token=NULL, reset_token_expiry=NULL WHERE user_id=?',
+      'UPDATE users SET password_hash=? WHERE user_id=?',
       [password_hash, user.user_id]
     );
 
@@ -258,24 +252,18 @@ router.post('/verify-2fa', async (req, res) => {
 
   try {
     const [[user]] = await db.query(
-      `SELECT u.user_id, u.reset_token, u.reset_token_expiry, u.tenant_id,
+      `SELECT u.user_id, u.tenant_id,
               CONCAT(u.first_name,' ',u.last_name) AS name, u.email,
               r.name AS role, t.name AS org_name, t.plan
        FROM users u
        JOIN roles r ON u.role_id = r.role_id
        JOIN tenants t ON u.tenant_id = t.tenant_id
-       WHERE u.user_id=? AND u.reset_token=? AND u.reset_token_expiry > NOW()`,
-      [user_id, otp]
+       WHERE u.user_id=? AND u.is_active=1 AND u.two_factor_enabled=1 AND t.is_active=1`,
+      [user_id]
     );
 
-    if (!user)
+    if (!user || !await codes.consume(user.user_id,'login',otp))
       return res.status(401).json({ success: false, error: 'Invalid or expired verification code.' });
-
-    // Clear the OTP after successful use
-    await db.query(
-      'UPDATE users SET reset_token=NULL, reset_token_expiry=NULL WHERE user_id=?',
-      [user.user_id]
-    );
 
     // Issue JWT — user is now fully authenticated
     const token = jwt.sign(
@@ -355,13 +343,7 @@ router.post('/login', async (req, res) => {
 
     // ── 2FA CHECK ──────────────────────────────────────────────
     if (user.two_factor_enabled) {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-      await db.query(
-        'UPDATE users SET reset_token=?, reset_token_expiry=? WHERE user_id=?',
-        [otp, expiry, user.user_id]
-      );
+      const otp = await codes.issue(user.user_id, 'login');
 
       // Send OTP to secondary email
       if (user.secondary_email) {
