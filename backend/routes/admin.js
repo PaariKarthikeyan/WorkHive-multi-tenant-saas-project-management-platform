@@ -7,7 +7,6 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const router = express.Router();
-const authMiddleware = require('../middleware/auth');
 
 // ── GET /api/admin/projects ──────────────────────────────────────────────────
 router.get('/projects', async (req, res) => {
@@ -429,30 +428,10 @@ res.status(500).json({ success: false, error: 'Failed to fetch insights.' });
 });
 
 // GET /api/admin/subscription
-const PLAN_LIMITS = {
-'free': { users: 3, projects: 5 },
-'pro': { users: 20, projects: 50 },
-'ultra': { users: 100, projects: 200 },
-'enterprise': { users: -1, projects: -1 },
-};
-
-router.get('/subscription', authMiddleware, async (req, res) => {
-try {
-const tenant_id = req.user.tenant_id;
-console.log('Billing fetch for tenant_id:', tenant_id);
-
-const [[tenantData]] = await db.query(
-`SELECT t.plan, t.name AS org_name,
-s.plan_type, s.subscription_plan, s.subscription_status,
-s.current_period_start, s.current_period_end, s.is_active
-FROM tenants t
-LEFT JOIN subscriptions s ON t.tenant_id = s.tenant_id
-WHERE t.tenant_id = ?`,
-[tenant_id]
-);
-
-const [billing] = await db.query(
-`SELECT id, billing_period, period_start, period_end, base_charge, usage_charge,
+router.get('/subscription', async (req,res) => {
+  const { tenant_id } = req.user;
+  const [billing] = await db.query(
+`SELECT id, plan, billing_cycle, billing_period, period_start, period_end, base_charge, usage_charge,
 storage_gb, api_calls_used, total_due, status
 FROM billing_summary
 WHERE tenant_id = ?
@@ -461,28 +440,12 @@ LIMIT 12`,
 [tenant_id]
 );
 
-const planKey = (tenantData?.subscription_plan ?? tenantData?.plan_type ?? tenantData?.plan ?? '').toLowerCase();
-const limits = PLAN_LIMITS[planKey] ?? { users: -1, projects: -1 };
-
-return res.json({
-success: true,
-data: {
-plan: tenantData?.subscription_plan ?? tenantData?.plan_type ?? tenantData?.plan,
-subscriptionend: tenantData?.current_period_end,
-is_active: tenantData?.is_active,
-status: tenantData?.subscription_status,
-limits,
-billingHistory: billing,
-}
+  const limits = require('../middleware/planLimits')[req.subscription.plan];
+  res.json({success:true,data:{
+    ...req.subscription, is_active:!req.subscription.expired, limits, billingHistory:billing
+  }});
 });
 
-} catch (err) {
-console.error('Subscription route error:', err);
-return res.status(500).json({ success: false, error: 'Failed to load subscription data.' });
-}
-});
-
-// ── PUT /api/admin/subscription ──────────────────────────────────────────────
 router.put('/subscription', require('../billing').changePlan);
 
 router.post('/billing/:id/checkout',require('../payments').checkout);

@@ -170,7 +170,7 @@ async function submitRenewal() {
     document.getElementById('renew-modal')?.remove();
     document.getElementById('sub-banner')?.remove();
     alert(data.message);
-    location.reload();
+    location.href = 'dashboard.html?checkout=invoice';
   } catch (err) {
     alert('Renewal failed: ' + err.message);
   }

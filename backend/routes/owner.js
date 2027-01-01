@@ -18,9 +18,9 @@ router.get('/organisations', async (req, res) => {
          COUNT(DISTINCT p.project_id) AS total_projects,
          COUNT(DISTINCT tk.task_id)   AS total_tasks,
          COUNT(DISTINCT tm.team_id)   AS total_teams,
-         ANY_VALUE(s.subscription_status) AS subscription_status,
-         ANY_VALUE(s.current_period_end)  AS current_period_end,
-         ANY_VALUE(b.total_due)           AS last_billing
+         ANY_VALUE(IF(t.subscription_end<=CURDATE(),'expired',t.subscription_status)) AS subscription_status,
+         ANY_VALUE(t.subscription_end)  AS current_period_end,
+         (SELECT COALESCE(SUM(b.total_due),0) FROM billing_summary b WHERE b.tenant_id=t.tenant_id AND b.status='paid')           AS last_billing
        FROM tenants t
        LEFT JOIN users u
               ON u.tenant_id = t.tenant_id
@@ -30,10 +30,6 @@ router.get('/organisations', async (req, res) => {
               ON tk.project_id = p.project_id
        LEFT JOIN teams tm
               ON tm.tenant_id = t.tenant_id
-       LEFT JOIN subscriptions s
-              ON s.tenant_id = t.tenant_id AND s.is_active = 1
-       LEFT JOIN billing_summary b
-              ON b.tenant_id = t.tenant_id
        GROUP BY t.tenant_id, t.name, t.plan, t.created_at
        ORDER BY t.created_at DESC`
     );

@@ -1894,7 +1894,7 @@
                           text-transform: capitalize;
                         " x-text="subscription?.plan ?? 'free'"></span>
                     <span class="badge" :class="subscription?.plan === 'free' ? 'badge-pending' : 'badge-completed'"
-                      x-text="subscription?.plan === 'free' ? 'Free' : 'Active'"></span>
+                      x-text="subscription?.expired ? 'Expired' : subscription?.plan === 'free' ? 'Free' : 'Active'"></span>
                   </div>
                   <!-- Expiry date if available -->
                   <div x-show="subscription?.subscription_end" style="
@@ -2583,8 +2583,15 @@
         },
 
         async loadAll() {
-          const subscriptionCheck = await api("/api/admin/subscription");
-          console.log("subRes:", subscriptionCheck); // ← add this
+          const subRes = await api("/api/admin/subscription");
+          if (!subRes.success) {
+            this.showToast(subRes.error,'error');
+            return;
+          }
+          this.subscription = subRes.data;
+          this.billingHistory = subRes.data.billingHistory.map(b=>({...b,paying:false}));
+          if (this.subscription.expired || location.search.includes('checkout=')) this.tab='billing';
+          if (this.subscription.expired) return;
 
           const [insightsRes, projectsRes, tasksRes, employeesRes, teamsRes, attTodayRes, attHistRes] =
             await Promise.all([
@@ -2610,11 +2617,6 @@
           this.projects = projectsRes.data;
           this.employees = employeesRes.data;
           this.teams = teamsRes.data;
-
-          // ✅ Just call the API — backend handles tenant filtering via JWT
-          const subRes = await api("/api/admin/subscription");
-          this.subscription = subRes.data;
-          this.billingHistory = (subRes.data?.billingHistory ?? []).map(b => ({ ...b, paying: false }));
 
           this.renderCharts();
           this.buildCalendar();
@@ -2802,6 +2804,7 @@
 
             this.showUpgradeModal = false;
             this.selectedPlan = null;
+            this.tab = 'billing';
             this.showToast(
               res.message,
               true,
@@ -3044,8 +3047,8 @@
 
 
           // 2. Subscription Renewal
-          if (this.subscription?.subscriptionend) {
-            const d = new Date(this.subscription.subscriptionend);
+          if (this.subscription?.subscription_end) {
+            const d = new Date(this.subscription.subscription_end);
             events.push({ date: d, id: 'sub', label: '💳 Plan Renewal', type: 'sub' });
           }
 

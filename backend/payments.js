@@ -75,7 +75,18 @@ async function webhook(req,res) {
     );
     if (!bill || bill.status==='paid' || !bill.plan ||
         Math.round(Number(bill.total_due)*100)!==session.amount_total) return;
-    await conn.query("UPDATE billing_summary SET status='paid' WHERE id=?",[bill.id]);
+    // Coverage begins on settlement. Replayed events return before this block.
+    await conn.query(
+      `UPDATE billing_summary SET status='paid',period_start=CURDATE(),
+       period_end=CASE billing_cycle WHEN 'annual' THEN CURDATE()+INTERVAL 1 YEAR
+                   WHEN 'monthly' THEN CURDATE()+INTERVAL 1 MONTH ELSE NULL END WHERE id=?`,[bill.id]
+    );
+    await conn.query(
+      `UPDATE tenants t JOIN billing_summary b ON t.tenant_id=b.tenant_id
+       SET t.plan=b.plan,t.billing_cycle=b.billing_cycle,t.subscription_status='active',
+           t.subscription_start=b.period_start,t.subscription_end=b.period_end
+       WHERE b.id=?`,[bill.id]
+    );
   });
   res.sendStatus(200);
 }

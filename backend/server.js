@@ -80,15 +80,20 @@ app.use('/api/auth', authRoutes);
 // ── Protected: Admin only ─────────────────────────
 // auth    → Verifies JWT token
 // rbac    → Checks role is 'admin'
-app.use('/api/admin', auth, rbac('admin'), adminRoutes);
+const checkSubscription = require('./middleware/checkSubscription');
+const requireCoverage = [checkSubscription, checkSubscription.requireActive];
+app.use('/api/admin', auth, rbac('admin'), checkSubscription, (req,res,next) => {
+  if (req.path === '/subscription' || req.path.startsWith('/billing/')) return next();
+  return checkSubscription.requireActive(req,res,next);
+}, adminRoutes);
 
 // admin routes already mounted with auth + rbac above
 
 // ── Protected: Manager only ──────────────────────
-app.use('/api/manager', auth, rbac('manager'), managerRoutes);
+app.use('/api/manager', auth, rbac('manager'), ...requireCoverage, managerRoutes);
 
 // ── Protected: Employee only ─────────────────────
-app.use('/api/employee', auth, rbac('employee'), employeeRoutes);
+app.use('/api/employee', auth, rbac('employee'), ...requireCoverage, employeeRoutes);
 
 // ── Health Check ──────────────────────────────────
 // GET /api/health → Quick check that server is alive

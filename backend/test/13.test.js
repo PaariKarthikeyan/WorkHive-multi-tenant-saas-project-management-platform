@@ -35,4 +35,7 @@ test('the client cannot settle bills and signed receipts must match amount, tena
   assert.equal((await post(session)).status,200);
   assert.equal((await post(session)).status,200);
   assert.equal(await status(),'paid');
+  const [[tenant]]=await db.query('SELECT plan,subscription_end=CURDATE()+INTERVAL 1 MONTH covered FROM tenants WHERE tenant_id=1');
+  assert.equal(tenant.plan,'pro');
+  assert.equal(tenant.covered,1);
 });
