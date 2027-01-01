@@ -675,7 +675,7 @@
          @mouseleave="cardReset('planModal')" id="planModal">
 
       <!-- plan chooser -->
-      <template x-if="!showPayment && !showSuccess">
+      <template x-if="!showSuccess">
         <div>
           <h2>Choose your plan</h2>
           <p>Select the plan that best fits your team size and needs.</p>
@@ -709,18 +709,11 @@
               <div class="price">₹999/mo · Unlimited users and projects</div>
             </div>
           </div>
-          <button class="btn-submit" @click="confirmPlan">
-            <span x-text="selectedPlan === 'free' ? 'Continue with Free plan' : 'Proceed to payment'"></span>
+          <p x-show="apiError" x-text="apiError" role="alert"></p>
+          <button type="button" :disabled="loading" @click="showPlanModal=false">Back to details</button>
+          <button class="btn-submit" @click="confirmPlan" :disabled="loading">
+            <span x-text="selectedPlan === 'free' ? 'Continue with Free plan' : 'Create account and invoice'"></span>
           </button>
-        </div>
-      </template>
-
-      <!-- payment spinner -->
-      <template x-if="showPayment && !showSuccess">
-        <div class="payment-screen">
-          <div class="spinner-lg"></div>
-          <h2>Processing payment…</h2>
-          <p>Activating your <strong x-text="selectedPlan"></strong> plan.<br>This may take a few seconds.</p>
         </div>
       </template>
 
@@ -731,7 +724,7 @@
             <svg width="28" height="28" fill="none" stroke="white" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
           </div>
           <h2>Account created!</h2>
-          <p>Your <strong x-text="selectedPlan"></strong> plan is active. Redirecting to login…</p>
+          <p x-text="selectedPlan === 'free' ? 'Free plan active. Redirecting to login…' : 'Sign in and open Billing to pay your pending invoice. Your workspace stays on Free until payment is confirmed.'"></p>
         </div>
       </template>
 
@@ -748,7 +741,7 @@
           twofactorenabled: false,
         },
         errors:{}, apiError:'', loading:false,
-        showPlanModal:false, showPayment:false, showSuccess:false,
+        showPlanModal:false, showSuccess:false,
         selectedPlan:'free',
 
         validate() {
@@ -778,7 +771,16 @@
         async submitForm() {
           this.apiError = '';
           if (!this.validate()) return;
+          const query = new URLSearchParams(location.search);
+          const plan = query.get('plan');
+          if (['free','pro','ultra','enterprise'].includes(plan)) this.selectedPlan = plan;
+          this.showPlanModal = true;
+        },
+
+        async confirmPlan() {
+          if (this.loading) return;
           this.loading = true;
+          this.apiError = '';
           try {
             const res = await fetch('http://localhost:3000/api/auth/register', {
               method: 'POST',
@@ -791,14 +793,14 @@
                 secondary_email: this.form.secondaryemail,
                 phone: this.form.phone,
                 two_factor_enabled: this.form.twofactorenabled,
-                plan: 'free',
+                plan: this.selectedPlan,
+                billing_cycle: 'monthly',
               }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Registration failed');
-            const urlPlan = new URLSearchParams(location.search).get('plan');
-            if (urlPlan) this.selectedPlan = urlPlan;
-            this.showPlanModal = true;
+            this.showSuccess = true;
+            setTimeout(() => location.href = 'login.html', 3000);
           } catch(err) {
             this.apiError = err.message;
           } finally {
@@ -806,18 +808,7 @@
           }
         },
 
-        async confirmPlan() {
-          if (this.selectedPlan === 'free') {
-            this.showSuccess = true;
-            setTimeout(() => location.href = 'login.html', 2000);
-            return;
-          }
-          this.showPayment = true;
-          await new Promise(r => setTimeout(r, 5000));
-          this.showPayment = false;
-          this.showSuccess = true;
-          setTimeout(() => location.href = 'login.html', 2500);
-        },
+
 
         /* 3D tilt */
         cardTilt(e, id) {

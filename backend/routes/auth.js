@@ -58,6 +58,13 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Invalid phone number format.' });
   }
 
+  const selectedPlan = plan ?? 'free';
+  const cycle = req.body.billing_cycle ?? 'monthly';
+  try {
+    require('../prices')(selectedPlan,cycle);
+  } catch {
+    return res.status(400).json({success:false,error:'Invalid subscription selection.'});
+  }
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -81,7 +88,7 @@ router.post('/register', async (req, res) => {
 
     const [tenantResult] = await conn.query(
       'INSERT INTO tenants (name, plan) VALUES (?, ?)',
-      [org_name, plan || 'free']
+      [org_name, 'free']
     );
     const tenant_id = tenantResult.insertId;
 
@@ -107,11 +114,12 @@ router.post('/register', async (req, res) => {
       [tenant_id]
     );
 
+    const invoice = await require('../billing').invoice(conn,tenant_id,selectedPlan,cycle);
     await conn.commit();
     res.status(201).json({
       success: true,
       message: 'Account created successfully.',
-      data: { tenant_id, user_id: userResult.insertId, role: 'admin' }
+      data: { tenant_id, invoice, user_id: userResult.insertId, role: 'admin' }
     });
   } catch (err) {
     await conn.rollback();

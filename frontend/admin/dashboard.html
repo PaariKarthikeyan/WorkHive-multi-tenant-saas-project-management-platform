@@ -2250,8 +2250,7 @@
             margin-bottom: var(--sp3);
             text-align: center;
           ">
-        ⚠ This is your current plan. Selecting it will renew for another
-        cycle.
+        ⚠ This is your current plan. Renew when the current period ends.
       </div>
 
       <div class="modal-btns">
@@ -2590,7 +2589,7 @@
           }
           this.subscription = subRes.data;
           this.billingHistory = subRes.data.billingHistory.map(b=>({...b,paying:false}));
-          if (this.subscription.expired || location.search.includes('checkout=')) this.tab='billing';
+          if (this.subscription.expired || location.search.includes('checkout=') || this.billingHistory.some(b=>b.status==='pending')) this.tab='billing';
           if (this.subscription.expired) return;
 
           const [insightsRes, projectsRes, tasksRes, employeesRes, teamsRes, attTodayRes, attHistRes] =
@@ -2800,11 +2799,15 @@
             const subRes = await api("/api/admin/subscription");
             this.subscription = subRes.data;
             this.billingHistory = (subRes.data?.billingHistory ?? []).map(b => ({ ...b, paying: false }));
-            console.log("billingHistory:", this.billingHistory); // ← check this
+
 
             this.showUpgradeModal = false;
             this.selectedPlan = null;
             this.tab = 'billing';
+            if (res.data?.id) {
+              await this.payBill(this.billingHistory.find(x=>x.id===res.data.id) || res.data);
+              return;
+            }
             this.showToast(
               res.message,
               true,

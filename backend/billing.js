@@ -3,6 +3,9 @@ const transaction = require('./transaction');
 const price = require('./prices');
 
 async function invoice(conn, tenantId, plan, cycle, scheduled = false) {
+  if (typeof plan!=='string' || typeof cycle!=='string') {
+    throw Object.assign(new Error('Invalid plan or cycle.'),{status:400});
+  }
   const amount = price(plan, cycle);
   const [[tenant]] = await conn.query(
     `SELECT plan,billing_cycle,subscription_end > CURDATE() AS covered
