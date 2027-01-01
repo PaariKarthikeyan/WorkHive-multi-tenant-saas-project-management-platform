@@ -240,6 +240,7 @@ CONCAT(ru.first_name,' ',ru.last_name) AS reply_to_name
 FROM team_messages m
 JOIN users u ON m.sender_id = u.user_id
 LEFT JOIN team_messages r ON m.reply_to_id = r.message_id AND r.team_id=m.team_id AND r.is_deleted=0
+AND NOT EXISTS (SELECT 1 FROM team_message_deletions hidden WHERE hidden.user_id=? AND hidden.message_id=r.message_id)
 LEFT JOIN users ru ON r.sender_id = ru.user_id
 WHERE m.team_id = ? 
 AND m.message_id NOT IN (
@@ -247,7 +248,7 @@ SELECT message_id FROM team_message_deletions WHERE user_id = ?
 )
 ORDER BY m.created_at DESC, m.message_id DESC
 LIMIT 50`,
-[membership.team_id, req.user.user_id]
+[req.user.user_id, membership.team_id, req.user.user_id]
 );
 
 const finalMessages = messages.reverse().map(msg => {
@@ -281,8 +282,9 @@ if (!membership) return res.status(403).json({ success: false, error: 'Not in a 
 
 if (reply_to_id) {
   const [[parent]] = await db.query(
-    'SELECT message_id FROM team_messages WHERE message_id=? AND team_id=? AND is_deleted=0',
-    [reply_to_id, membership.team_id]
+    `SELECT message_id FROM team_messages WHERE message_id=? AND team_id=? AND is_deleted=0
+     AND NOT EXISTS (SELECT 1 FROM team_message_deletions d WHERE d.message_id=? AND d.user_id=?)`,
+    [reply_to_id, membership.team_id, reply_to_id,req.user.user_id]
   );
   if (!parent) return res.status(404).json({ success:false, error:'Reply unavailable.' });
 }
@@ -300,9 +302,10 @@ CONCAT(ru.first_name,' ',ru.last_name) AS reply_to_name
 FROM team_messages m
 JOIN users u ON m.sender_id = u.user_id
 LEFT JOIN team_messages r ON m.reply_to_id = r.message_id AND r.team_id=m.team_id AND r.is_deleted=0
+AND NOT EXISTS (SELECT 1 FROM team_message_deletions hidden WHERE hidden.user_id=? AND hidden.message_id=r.message_id)
 LEFT JOIN users ru ON r.sender_id = ru.user_id
 WHERE m.message_id = ?`,
-[result.insertId]
+[req.user.user_id, result.insertId]
 );
 
 res.status(201).json({ success: true, data: newMsg });
