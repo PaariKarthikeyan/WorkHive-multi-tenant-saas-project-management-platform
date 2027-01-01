@@ -69,6 +69,8 @@ saas-project/
 └── database/
     ├── saas_pm_tenants.sql
     ├── saas_pm_roles.sql
+    ├── saas_pm_users.sql
+    ├── saas_pm_attendance.sql
     ├── saas_pm_teams.sql
     ├── saas_pm_team_members.sql
     ├── saas_pm_projects.sql
@@ -207,6 +209,8 @@ done
 # Windows — run each line individually
 mysql -u root -p saas_pm < saas_pm_tenants.sql
 mysql -u root -p saas_pm < saas_pm_roles.sql
+mysql -u root -p saas_pm < saas_pm_users.sql
+mysql -u root -p saas_pm < saas_pm_attendance.sql
 mysql -u root -p saas_pm < saas_pm_teams.sql
 mysql -u root -p saas_pm < saas_pm_team_members.sql
 mysql -u root -p saas_pm < saas_pm_projects.sql
