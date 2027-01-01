@@ -28,12 +28,12 @@ function token(user_id = 1, role = 'admin', tenant_id = 1) {
   return jwt.sign({ user_id, tenant_id, role, email: 'u' + user_id + '@example.test' }, process.env.JWT_SECRET);
 }
 
-async function request(url, bearer, method = 'GET', body) {
-  const headers = { 'Content-Type': 'application/json' };
+async function request(url, bearer, method = 'GET', body, extra = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extra };
   if (bearer) headers.Authorization = 'Bearer ' + bearer;
   const res = await fetch('http://127.0.0.1:' + server.address().port + '/api' + url,
     { method, headers, body: JSON.stringify(body) });
-  return { status: res.status, ...await res.json() };
+  return { status: res.status, ...(res.headers.get('content-type')?.includes('json') ? await res.json() : {}) };
 }
 
 before(async () => {

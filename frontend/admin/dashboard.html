@@ -1975,7 +1975,7 @@
                             x-text="b.status"></span>
 
                           <!-- ✅ Pay button — only shown for pending -->
-                          <button x-show="b.status === 'pending'" onclick="console.log('RAW CLICK FIRED')"
+                          <button x-show="b.status !== 'paid'"
                             @click="payBill(b)" :disabled="b.paying" style="
                                 padding: 2px 12px;
                                 font-size: 11px;
@@ -2968,50 +2968,16 @@
         },
 
         async payBill(b) {
-          if (
-            !confirm(
-              `Confirm payment of ₹${b.total_due} for ${b.billing_period}?`,
-            )
-          )
-            return;
-
-          const idx = this.billingHistory.findIndex((x) => x.id === b.id);
-          if (idx !== -1)
-            this.billingHistory[idx] = {
-              ...this.billingHistory[idx],
-              paying: true,
-            };
-
+          if (b.paying) return;
+          b.paying = true;
           try {
-            const res = await api(`/api/admin/billing/${b.id}/pay`, {
-              method: "PATCH",
-            });
-            if (res.success) {
-              if (idx !== -1)
-                this.billingHistory[idx] = {
-                  ...this.billingHistory[idx],
-                  status: "paid",
-                  paying: false,
-                };
-              this.toast(
-                "Payment successful! Bill marked as paid.",
-                "success",
-              );
-            } else {
-              if (idx !== -1)
-                this.billingHistory[idx] = {
-                  ...this.billingHistory[idx],
-                  paying: false,
-                };
-              this.toast(res.error || "Payment failed.", "error");
-            }
+            const result = await api(`/api/admin/billing/${b.id}/checkout`, { method:'POST' });
+            if (!result.success || !result.url) throw new Error(result.error || 'Checkout unavailable.');
+            location.assign(result.url);
           } catch (err) {
-            if (idx !== -1)
-              this.billingHistory[idx] = {
-                ...this.billingHistory[idx],
-                paying: false,
-              };
-            this.toast("Network error.", "error");
+            this.showToast(err.message,'error');
+          } finally {
+            b.paying = false;
           }
         },
 

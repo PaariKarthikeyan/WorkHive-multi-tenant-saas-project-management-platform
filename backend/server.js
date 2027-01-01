@@ -49,6 +49,8 @@ app.use(cors({
 }));
 
 // Parse incoming JSON request bodies
+// Signature verification needs the original request bytes.
+app.post('/api/payments/webhook', express.raw({type:'application/json'}), require('./payments').webhook);
 app.use(express.json());
 
 // Parse URL-encoded form data (for HTML forms if needed)

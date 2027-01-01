@@ -419,3 +419,7 @@ MIT License — see `LICENSE` for details.
 ---
 
 **Version:** 1.0.0 &nbsp;|&nbsp; **Last Updated:** April 2026
+
+### Hosted billing in INR
+
+Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `FRONTEND_URL` (the frontend root URL). Configure Stripe to send `checkout.session.completed` and `checkout.session.async_payment_succeeded` to `/api/payments/webhook` on the backend. Use test keys for development. Only verified paid sessions matching the invoice, tenant, currency and exact total settle an invoice. Checkout is disabled until configured.

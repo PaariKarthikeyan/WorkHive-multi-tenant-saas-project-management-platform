@@ -485,30 +485,7 @@ return res.status(500).json({ success: false, error: 'Failed to load subscriptio
 // ── PUT /api/admin/subscription ──────────────────────────────────────────────
 router.put('/subscription', require('../billing').changePlan);
 
-router.patch('/billing/:id/pay', async (req, res) => {
-try {
-const tenant_id = req.user.tenant_id;
-const billing_id = req.params.id;
-
-const [[bill]] = await db.query(
-`SELECT id, status FROM billing_summary WHERE id = ? AND tenant_id = ?`,
-[billing_id, tenant_id]
-);
-
-if (!bill) return res.status(404).json({ success: false, error: 'Bill not found.' });
-if (bill.status === 'paid') return res.status(400).json({ success: false, error: 'Already paid.' });
-
-await db.query(
-`UPDATE billing_summary SET status = 'paid' WHERE id = ? AND tenant_id = ?`,
-[billing_id, tenant_id]
-);
-
-res.json({ success: true, message: 'Payment recorded.' });
-} catch (err) {
-console.error('Pay bill error:', err);
-res.status(500).json({ success: false, error: 'Failed to process payment.' });
-}
-});
+router.post('/billing/:id/checkout',require('../payments').checkout);
 
 // ── GET /api/admin/employees/attendance ──────────────────────────────────────
 router.get('/employees/attendance', async (req, res) => {
