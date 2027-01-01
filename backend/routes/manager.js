@@ -1,3 +1,4 @@
+const transaction = require('../transaction');
 // backend/routes/manager.js
 // All routes require: auth + rbac('manager')
 // Schema fixes: CONCAT names, employee_id in team_members, manager_id/employee_id in queries
@@ -127,24 +128,27 @@ router.put('/tasks/:id/assign', async (req, res) => {
       return res.status(403).json({ success: false, error: 'Tasks can only be assigned to employees.' });
     }
 
-    await db.query(
-      `UPDATE tasks SET assigned_to=?
-       WHERE task_id=? AND assigned_by=?`,
-      [user_id, req.params.id, req.user.user_id]
-    );
-
-    // Notification for Employee
-    const [[task]] = await db.query('SELECT name FROM tasks WHERE task_id = ?', [req.params.id]);
-    await db.query(
-      `INSERT INTO notifications (user_id, type, title, message, data)
-       VALUES (?, 'new_task', 'New Task Assigned', ?, ?)`,
-      [
-        user_id,
-        `You have been assigned a new task: "${task?.name || 'Untitled'}".`,
-        JSON.stringify({ task_id: req.params.id })
-      ]
-    );
-
+    const assigned = await transaction(async conn => {
+      const [result] = await conn.query(
+        `UPDATE tasks t JOIN projects p ON p.project_id=t.project_id SET t.assigned_to=?
+         WHERE t.task_id=? AND t.assigned_by=? AND p.tenant_id=?`,
+        [user_id, req.params.id, req.user.user_id, req.user.tenant_id]
+      );
+      if (!result.affectedRows) return false;
+      if (!result.changedRows) return true;
+      const [[task]] = await conn.query('SELECT name FROM tasks WHERE task_id = ?', [req.params.id]);
+      await conn.query(
+        `INSERT INTO notifications (user_id, type, title, message, data)
+         VALUES (?, 'new_task', 'New Task Assigned', ?, ?)`,
+        [
+          user_id,
+          `You have been assigned a new task: "${task?.name || 'Untitled'}".`,
+          JSON.stringify({ task_id: req.params.id })
+        ]
+      );
+      return true;
+    });
+    if (!assigned) return res.status(404).json({ success:false,error:'Task not found.' });
     res.json({ success: true, message: 'Task assigned.' });
   } catch (err) {
     console.error(err);
