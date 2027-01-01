@@ -45,6 +45,10 @@ try {
   const limits = PLAN_LIMITS[tenant.plan] || PLAN_LIMITS['free'];
   const maxProjects = limits.projects ?? -1;
 
+  if (team_id) {
+    const [[team]] = await db.query('SELECT team_id FROM teams WHERE team_id=? AND tenant_id=?',[team_id,req.user.tenant_id]);
+    if (!team) return res.status(400).json({success:false,error:'Invalid team.'});
+  }
   // Call stored procedure
   const out = await transaction(async conn => {
     await conn.query(

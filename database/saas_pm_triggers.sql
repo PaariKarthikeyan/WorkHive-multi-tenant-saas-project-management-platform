@@ -6,6 +6,7 @@
 
 DROP TRIGGER IF EXISTS trg_after_project_insert;
 DROP TRIGGER IF EXISTS trg_after_project_delete;
+DROP TRIGGER IF EXISTS trg_after_project_update;
 DROP TRIGGER IF EXISTS trg_after_task_insert;
 DROP TRIGGER IF EXISTS trg_after_task_update;
 DROP TRIGGER IF EXISTS trg_after_task_delete;
@@ -35,8 +36,17 @@ BEGIN
     total_projects  = total_projects  + 1,
     active_projects = active_projects + IF(NEW.status = 'active', 1, 0);
 
-  INSERT INTO activity_logs (tenant_id, action, entity_type, entity_id, actor_id)
-  VALUES (NEW.tenant_id, 'CREATE', 'project', NEW.project_id, NEW.tenant_id);
+END$$
+
+CREATE TRIGGER trg_after_project_update
+AFTER UPDATE ON projects
+FOR EACH ROW
+BEGIN
+  IF OLD.status <> NEW.status THEN
+    UPDATE analytics_summary
+    SET active_projects = GREATEST(0, active_projects + (NEW.status='active') - (OLD.status='active'))
+    WHERE tenant_id=NEW.tenant_id;
+  END IF;
 END$$
 
 -- ============================================================
@@ -164,6 +174,13 @@ BEGIN
 
   main_block: BEGIN
 
+    IF p_team_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM teams WHERE team_id=p_team_id AND tenant_id=p_tenant_id
+    ) THEN
+      SET p_error = 'Invalid team.';
+      LEAVE main_block;
+    END IF;
+
     -- 1. Plan limit check
     IF p_max_projects != -1 THEN
       SELECT COUNT(*) INTO v_count
@@ -195,6 +212,8 @@ BEGIN
     VALUES (p_tenant_id, p_name, p_description, p_type, p_priority, p_est_end_date, p_team_id);
 
     SET p_project_id = LAST_INSERT_ID();
+    INSERT INTO activity_logs (tenant_id, action, entity_type, entity_id, actor_id)
+    VALUES (p_tenant_id, 'CREATE', 'project', p_project_id, p_created_by);
 
     -- 4. Notify manager
     IF p_team_id IS NOT NULL THEN
