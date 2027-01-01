@@ -1,425 +1,160 @@
-# SaaS Project Management System
+# WorkHive
 
-> Multi-tenant SaaS platform with role-based access control, attendance tracking, project/task management, leave approvals, and subscription billing.
+WorkHive is a multi-tenant project management app. Each organisation has its own users, teams, projects, tasks and billing. A workspace administrator can register an organisation and create accounts for the rest of the team.
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Node](https://img.shields.io/badge/node-v14+-brightgreen)
-![MySQL](https://img.shields.io/badge/mysql-v5.7+-blue)
+[Local setup](#local-setup) · [First workspace](#first-workspace) · [Billing](#billing) · [Tests](#tests) · [Troubleshooting](#troubleshooting)
 
----
+## Local setup
 
-## Features
+Use **Node.js 22 or 24**, npm, **MySQL 8 or later** with the MySQL command-line client, and Python 3 for the local static server. The web pages load browser libraries from CDNs. Run the commands from the repository root unless a step changes directories.
 
-- **Multi-Tenant Architecture** — Isolated workspaces per organization
-- **Role-Based Access Control** — Admin, Manager, Employee, Owner
-- **Attendance Tracking** — Clock in/out with daily records
-- **Leave Management** — Request, approve, and reject leaves
-- **Project & Task Management** — Assign and track work
-- **Notifications** — Real-time alerts
-- **Subscription Billing** — Plan upgrades and management
-- **Analytics** — Activity logs, metrics, monthly reports
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Runtime | Node.js v14+ |
-| Framework | Express |
-| Database | MySQL v5.7+ |
-| Frontend | HTML5 + CSS3 + Alpine.js |
-| Auth | JWT (jsonwebtoken) |
-| Passwords | bcryptjs |
-| Config | dotenv |
-| Cross-Origin | CORS |
-
----
-
-## Project Structure
-
-```
-saas-project/
-├── backend/
-│   ├── middleware/
-│   │   ├── auth.js              # JWT verification
-│   │   └── rbac.js              # Role-based access control
-│   ├── routes/
-│   │   ├── auth.js              # Login & Register
-│   │   ├── admin.js             # Admin endpoints
-│   │   ├── manager.js           # Manager endpoints
-│   │   ├── employee.js          # Employee endpoints
-│   │   ├── attendance.js        # Clock in/out, leave requests
-│   │   ├── profile.js           # User profile
-│   │   ├── owner.js             # SaaS owner routes
-│   │   └── subscription.js      # Plan management
-│   ├── server.js                # Main Express app entry point
-│   ├── package.json             # Node dependencies
-│   └── .env                     # ⚠️ YOU MUST CREATE THIS FILE (see below)
-│
-├── frontend/
-│   ├── landing.html             # Home / marketing page
-│   ├── login.html               # Login page
-│   ├── register.html            # Sign up page
-│   ├── profile.html             # Profile management
-│   └── attendance.html          # Attendance page
-│
-└── database/
-    ├── saas_pm_tenants.sql
-    ├── saas_pm_roles.sql
-    ├── saas_pm_users.sql
-    ├── saas_pm_attendance.sql
-    ├── saas_pm_teams.sql
-    ├── saas_pm_team_members.sql
-    ├── saas_pm_projects.sql
-    ├── saas_pm_tasks.sql
-    ├── saas_pm_task_files.sql
-    ├── saas_pm_project_files.sql
-    ├── saas_pm_notifications.sql
-    ├── saas_pm_activity_logs.sql
-    ├── saas_pm_leave_requests.sql
-    ├── saas_pm_subscriptions.sql
-    ├── saas_pm_billing_summary.sql
-    ├── saas_pm_monthly_reports.sql
-    ├── saas_pm_analytics_summary.sql
-    ├── saas_pm_queries.sql
-    ├── saas_pm_team_messages.sql
-    ├── saas_pm_team_message_deletions.sql
-    ├── saas_pm_team_message_reads.sql
-    └── saas_pm_tenant_metrics.sql
-```
-
----
-
-## Setting Up on a New PC
-
-Follow these steps **in order**.
-
----
-
-### Step 1 — Install Prerequisites
-
-Download and install:
-
-- **Node.js** (v14+) → https://nodejs.org
-- **MySQL** (v5.7+) → https://dev.mysql.com/downloads/mysql/
-- **Git** (optional) → https://git-scm.com
-
-Verify installations:
-
-```bash
-node --version    # Must show v14.x.x or higher
-npm --version     # Must show 6.x.x or higher
-mysql --version   # Must show 5.7+ or 8.x
-```
-
----
-
-### Step 2 — Get the Project Files
-
-```bash
-git clone <your-repo-url> saas-project
-cd saas-project
-```
-
-Or manually download and place all files in the folder structure shown above.
-
----
-
-### Step 3 — Install Node Dependencies
-
-```bash
-cd backend
-npm install
-```
-
-This installs Express, MySQL2, JWT, bcryptjs, dotenv, CORS, and all other packages listed in `package.json`.
-
----
-
-### Step 4 — Create the `.env` File ⚠️
-
-> **This step is required. The server will not start without it.**
-> This file is never committed to Git — you must create it manually.
-
-Create a file named `.env` inside the `backend/` folder:
-
-```bash
-# Windows
-type nul > .env
-
-# macOS / Linux
-touch .env
-```
-
-Open `.env` in your editor and paste the following, replacing values where marked:
-
-```env
-# Server
-PORT=3000
-NODE_ENV=development
-
-# Database (MySQL)
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_mysql_password_here       # ← CHANGE THIS
-DB_NAME=saas_pm
-
-# JWT Secret Key
-# Generate one: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-PLATFORM_OWNER_USER_ID=   # Set to an existing trusted admin ID to enable owner.html
-JWT_SECRET=replace_with_a_long_random_string   # ← CHANGE THIS
-
-# CORS (must match your frontend URL exactly)
-CORS_ORIGIN=http://localhost:5500
-```
-
-**What to update:**
-
-| Variable | What to set |
-|----------|------------|
-| `DB_PASSWORD` | Your MySQL root password |
-| `JWT_SECRET` | A random 32+ character string |
-| `DB_NAME` | Must be `saas_pm` (matches Step 5) |
-| `CORS_ORIGIN` | `http://localhost:5500` or `http://127.0.0.1:5500` |
-
-> ⚠️ Add `backend/.env` to your `.gitignore` so it is never committed.
-
----
-
-### Step 5 — Create the Database
-
-Open MySQL and run:
-
-```sql
-CREATE DATABASE saas_pm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE saas_pm;
-```
-
-Open a terminal in the repository's `database` directory. Use the MySQL client on Windows, macOS or Linux with a new, empty database. The installer loads all tables before the triggers and procedures.
+### 1. Get the code and dependencies
 
 ```sh
+git clone https://github.com/PaariKarthikeyan/WorkHive-multi-tenant-saas-project-management-platform.git WorkHive
+cd WorkHive
+npm --prefix backend ci
+```
+
+If you already have a checkout, start with the dependency installation command.
+
+### 2. Create a fresh database
+
+Start MySQL. Create an empty database with an account that can provision tables, foreign keys, triggers and stored procedures. The following commands prompt for the MySQL password.
+
+```sh
+mysql -u root -p -e "CREATE DATABASE saas_pm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+cd database
 mysql -u root -p saas_pm --execute="source install.sql"
+mysql -u root -p saas_pm -e "SHOW TABLES; SELECT name FROM roles; SHOW TRIGGERS;"
+cd ..
 ```
 
-Existing installations need the SQL files in `database/migrations` applied once in numeric order, followed by `SOURCE saas_pm_triggers.sql;`. Fresh installs already include these changes.
+Run the installer **from the database directory** so the MySQL client can resolve nested files. [install.sql](database/install.sql) loads the [tables](database/schema.sql), [three application roles](database/seed.sql) and [procedures and triggers](database/saas_pm_triggers.sql) in order. A fresh installation has zero accounts. Registration creates the first workspace.
 
-Verify tables exist:
+### 3. Configure the API
 
-```bash
-mysql -u root -p saas_pm -e "SHOW TABLES;"
+Create `backend/.env`. Use a local MySQL user with access to the application database. Replace the example username, password and secret below. Generate a signing secret with the command below and paste its output into `JWT_SECRET`.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
----
+```dotenv
+PORT=3000
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=saas_pm
+DB_USER=your_mysql_user
+DB_PASSWORD=your_mysql_password
+JWT_SECRET=your_generated_secret
+JWT_EXPIRES_IN=7d
+```
 
-### Step 6 — Start the Backend
+Keep the environment file private. The [optional integrations](#optional-integrations) use additional variables. You can start with a Free account and leave two-step verification off until email is configured.
 
-Open **Terminal 1**:
+### 4. Start both servers
 
-```bash
+In the first terminal, run the API.
+
+```sh
 cd backend
-node server.js
+npm start
 ```
 
-Expected output:
+Open [the health endpoint](http://localhost:3000/api/health) and check for `"success": true`. For automatic restarts during development use `npm run dev` inside `backend`.
 
-```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🚀 SaaS PM Server running
-📡 http://localhost:3000
-🌍 Environment: development
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+In a second terminal, run the static server from the repository root.
+
+```sh
+python -m http.server 5500 --bind 127.0.0.1 --directory frontend
 ```
 
-Verify it is alive:
+On Windows, use `py` if the Python launcher is installed. Open [the landing page](http://localhost:5500/landing.html). The HTML pages use `http://localhost:3000` for the API and the backend allows the local frontend origin on port 5500.
 
-```bash
-curl http://localhost:3000/api/health
-# → {"success":true,"message":"SaaS PM API is running"}
+## First workspace
+
+1. [Register](http://localhost:5500/register.html) with an organisation name, your work email, a different recovery email, a phone number and a password. Select **Free** to start immediately.
+2. [Sign in](http://localhost:5500/login.html) with the work email. If you enabled two-step login, enter the code sent to your recovery email. The app opens the dashboard for your role.
+3. As admin, create a manager and an employee. Give each person their own login. Create a team, choose its manager and add the employee.
+4. Create a project for that team. The manager can now create and assign a task. The employee can update its status, ask the manager a question and use team chat.
+5. Use the [profile page](http://localhost:5500/shared/profile.html) to edit your account, configure recovery, change your password or sign out of other sessions.
+
+| Role | Main actions | Local page |
+| --- | --- | --- |
+| Admin | Manage users, teams, projects, attendance and billing | [Admin dashboard](http://localhost:5500/admin/dashboard.html) |
+| Manager | Assign work, answer employee questions and view team attendance | [Manager dashboard](http://localhost:5500/manager/dashboard.html) |
+| Employee | Update assigned tasks, track attendance and use team chat | [Employee dashboard](http://localhost:5500/employee/dashboard.html) |
+
+### Platform owner
+
+The [owner page](http://localhost:5500/owner.html) shows data across organisations. To enable it, set `PLATFORM_OWNER_USER_ID` to the numeric user ID of a trusted, active administrator in `backend/.env`, restart the backend, sign in as that administrator and open the owner page. Leaving this variable unset disables access.
+
+## Billing
+
+Prices are in Indian rupees per workspace. [Backend prices](backend/prices.js) and [plan limits](backend/middleware/planLimits.js) define the available options.
+
+| Plan | Monthly | Annual | Lifetime | Users | Projects |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Free | ₹0 | ₹0 | ₹0 | 3 | 5 |
+| Pro | ₹299 | ₹2,999 | ₹4,999 | 20 | 50 |
+| Ultra | ₹499 | ₹5,099 | ₹14,999 | 100 | 200 |
+| Enterprise | ₹999 | ₹10,099 | ₹23,999 | Unlimited | Unlimited |
+
+A paid signup creates a Free workspace and a pending invoice for the selected plan and cycle. Sign in as the administrator, open **Subscription** → **Billing History** and select **Pay Now**. Stripe hosts checkout. After the server verifies the payment, refresh Subscription to see the new coverage dates. An existing plan remains in effect while an upgrade awaits payment.
+
+The scheduled job checks for due invoices daily. Annual plans renew at the end of the year of coverage. Lifetime plans have no renewal date. If coverage expires, administrators can still view invoices and renew. Managers and employees regain access after renewal.
+
+## Optional integrations
+
+| Feature | Settings in `backend/.env` | Setup |
+| --- | --- | --- |
+| Verification email | `EMAIL_USER`, `EMAIL_PASS` | Use a Gmail address and app password. Two-step login sends a six-digit code to the secondary email. |
+| SMS password recovery | `SMS_GATEWAY_URL`, `SMS_GATEWAY_TOKEN` | The HTTPS gateway must accept a bearer token and a JSON POST with `to` and `message`. A 2xx response confirms acceptance. |
+| Stripe Checkout | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `FRONTEND_URL` | Use test keys for development and set `FRONTEND_URL=http://localhost:5500/`. |
+
+For Stripe, configure the backend endpoint `/api/payments/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. For local testing, forward those events to `http://localhost:3000/api/payments/webhook` and use the corresponding signing secret. The server checks the signature, workspace, session, amount, currency and payment status. [Stripe Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment) and [webhook signatures](https://docs.stripe.com/webhooks/signature) describe the provider setup.
+
+## Tests
+
+Run the [regression suite](backend/test) with a local MySQL account that can create and drop temporary databases, install routines and triggers, and access its test tables.
+
+```sh
+npm --prefix backend test
 ```
 
----
+Run the tests on a development server using the MySQL connection settings in `backend/.env`. Each integration test file creates its own randomly named database, runs against an ephemeral HTTP server, and removes the test database on completion. The tests use local substitutes for delivery and checkout, plus signed Stripe event fixtures. They exercise SQL, HTTP routes, form logic and script parsing. To run a single test from the repository root, use its issue number.
 
-### Step 7 — Start the Frontend
-
-Open **Terminal 2**:
-
-```bash
-cd frontend
-
-# Option A — Python (easiest, no install needed)
-python -m http.server 5500
-
-# Option B — Node
-npx http-server -p 5500
-
-# Option C — VS Code
-# Install "Live Server" extension → right-click landing.html → Open with Live Server
+```sh
+node --test backend/test/13.test.js
+node --test backend/test/account.test.js
 ```
 
----
+## Upgrading an existing installation
 
-### Step 8 — Open the App
+Back up the database and rehearse the upgrade on a copy. The following sequence assumes the earlier per-table export with the original users, tenants and billing tables. Check which changes have already been applied. Apply each outstanding migration once from the `database` folder, then reload the triggers and restart the backend with the new dependencies.
 
-With both servers running, open your browser:
+```sql
+USE saas_pm;
+SOURCE migrations/012_billing.sql;
+SOURCE migrations/013_checkout.sql;
+SOURCE migrations/018_sessions.sql;
+SOURCE saas_pm_triggers.sql;
+```
 
-| Page | URL |
-|------|-----|
-| Landing | `http://localhost:5500/landing.html` |
-| Register | `http://localhost:5500/register.html` |
-| Login | `http://localhost:5500/login.html` |
-| Admin | `http://localhost:5500/admin/dashboard.html` |
-| Manager | `http://localhost:5500/manager/dashboard.html` |
-| Employee | `http://localhost:5500/employee/dashboard.html` |
-| API Base | `http://localhost:3000/api` |
-
-The first registered account automatically becomes **Admin**.
-
----
-
-## API Endpoints
-
-### Authentication (Public)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/auth/register` | Create tenant + admin account |
-| `POST` | `/api/auth/login` | Login, returns JWT token |
-| `GET` | `/api/health` | Server health check |
-
-### Attendance (JWT required)
-
-| Method | Endpoint | Role |
-|--------|----------|------|
-| `POST` | `/api/attendance/clock-in` | Employee, Manager |
-| `POST` | `/api/attendance/clock-out` | Employee, Manager |
-| `GET` | `/api/attendance/my` | All roles |
-| `GET` | `/api/attendance/team` | Manager, Admin |
-| `GET` | `/api/attendance/all` | Admin |
-| `POST` | `/api/attendance/leave-request` | Employee, Manager |
-| `PATCH` | `/api/attendance/leave-request/:id` | Manager, Admin |
-| `GET` | `/api/attendance/pending-leaves` | Manager, Admin |
-
-### Admin (Admin JWT required)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/admin/users` | List all users |
-| `GET` | `/api/admin/teams` | List all teams |
-| `GET` | `/api/admin/projects` | List all projects |
-| `GET` | `/api/admin/tasks` | List all tasks |
-| `PATCH` | `/api/admin/user/:id/role` | Change user role |
-
-### Profile & Subscriptions
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/profile` | Get own profile |
-| `PATCH` | `/api/profile` | Update own profile |
-| `GET` | `/api/subscription` | Get current plan |
-
----
-
-## Environment Variables Reference
-
-| Variable | Description | Default | Required |
-|----------|-------------|---------|----------|
-| `PORT` | Backend port | `3000` | |
-| `NODE_ENV` | Runtime mode | `development` | |
-| `DB_HOST` | MySQL host | `localhost` | |
-| `DB_PORT` | MySQL port | `3306` | |
-| `DB_USER` | MySQL username | `root` | |
-| `DB_PASSWORD` | MySQL password | — | ✅ |
-| `DB_NAME` | Database name | `saas_pm` | ✅ |
-| `JWT_SECRET` | JWT signing key (32+ chars) | — | ✅ |
-| `CORS_ORIGIN` | Allowed frontend URL | `http://localhost:5500` | |
-
----
-
-### Verification delivery
-
-Set EMAIL_USER and EMAIL_PASS to the Gmail address and app password for recovery and two-factor emails. Phone recovery uses SMS_GATEWAY_URL (HTTPS) with SMS_GATEWAY_TOKEN as a bearer token. The gateway must accept a JSON POST with `to` and `message` and respond with HTTP 2xx on acceptance. Missing configuration or failed delivery returns an error.
+For databases created with older standalone schema or demo scripts, compare the existing columns against [schema.sql](database/schema.sql) and its table definitions before migrating. Review legacy pending invoices and existing paid coverage dates, since older invoices may lack the plan and billing cycle needed for verified checkout.
 
 ## Troubleshooting
 
-### `Cannot find module 'express'`
-You skipped `npm install`. Run:
-```bash
-cd backend && npm install
-```
+| Symptom | What to check |
+| --- | --- |
+| API fails during startup | Verify the MySQL service, port, database name and credentials. Start Node from the backend directory so it finds `.env`. |
+| Registration or project creation fails after installation | Check the installer output, the three rows in `roles`, and the `sp_create_project` and `sp_create_task` procedures. |
+| A page cannot reach the API | Check the health endpoint, then open the frontend on port 5500 and verify the API origin in the browser's network panel. |
+| A code never arrives | Check the configured recovery address, Gmail app password or gateway acceptance. Request a fresh code and use it for the same action within ten minutes. |
+| Owner access returns 403 | Confirm the signed-in user matches the configured owner ID and has an active admin role. |
+| Checkout is unavailable or an invoice stays pending | Check all three Stripe settings, the webhook secret and the provider's delivery log. Open Subscription to review the invoice. |
 
-### `Error: connect ECONNREFUSED`
-MySQL is not running or `.env` credentials are wrong. Test with:
-```bash
-mysql -u root -p -e "SELECT 1;"
-```
+## Maintainer
 
-### `405 Method Not Allowed` on API calls
-Your frontend is calling the wrong port. All `fetch()` calls must point to `http://localhost:3000/api/...`, not port 5500. Set `API_BASE = "http://localhost:3000"` in your Alpine component.
-
-### `Unexpected end of JSON input`
-The server returned an error page (HTML) and the frontend tried to parse it as JSON. Add an `if (!r.ok)` check before calling `r.json()`.
-
-### CORS error in browser
-`CORS_ORIGIN` in `.env` must exactly match your frontend URL. VS Code Live Server uses `http://127.0.0.1:5500` — add both `localhost` and `127.0.0.1` to the origin array in `server.js`.
-
-### `Invalid token` / Unauthorized
-Make sure `JWT_SECRET` is set in `.env`. Clear `localStorage` in browser DevTools → Application tab, then log in again.
-
-### Alpine: `x-if` can only be used on `<template>`
-Use `x-show` on a regular element, or wrap the section in `<template x-if="...">`.
-
----
-
-## Development Tips
-
-Install `nodemon` for automatic server restart on file changes:
-
-```bash
-cd backend
-npm install --save-dev nodemon
-```
-
-Update `package.json`:
-
-```json
-"scripts": {
-  "start": "node server.js",
-  "dev": "nodemon server.js"
-}
-```
-
-Run with:
-
-```bash
-npm run dev
-```
-
----
-
-## Security Checklist
-
-Before going to production:
-
-- [ ] `backend/.env` is in `.gitignore` and never committed
-- [ ] `JWT_SECRET` is a random 32+ character string
-- [ ] `NODE_ENV` is set to `production`
-- [ ] HTTPS is enabled (use Nginx + Certbot)
-- [ ] `CORS_ORIGIN` is restricted to your real domain only
-- [ ] Run `npm audit fix` to patch known vulnerabilities
-
----
-
-## License
-
-MIT License — see `LICENSE` for details.
-
----
-
-**Version:** 1.0.0 &nbsp;|&nbsp; **Last Updated:** April 2026
-
-### Hosted billing in INR
-
-Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `FRONTEND_URL` (the frontend root URL). Configure Stripe to send `checkout.session.completed` and `checkout.session.async_payment_succeeded` to `/api/payments/webhook` on the backend. Use test keys for development. Only verified paid sessions matching the invoice, tenant, currency and exact total settle an invoice. Checkout is disabled until configured.
+Paari Karthikeyan
