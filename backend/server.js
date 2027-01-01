@@ -193,7 +193,7 @@ app.use((err, req, res, next) => {
 //  START SERVER
 // ════════════════════════════════════════════════
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log('');
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log(`🚀  SaaS PM Server running`);
@@ -211,7 +211,7 @@ app.listen(PORT, () => {
   console.log('');
 });
 
-cron.schedule('0 0 1 * *', async () => {
+if (require.main === module) cron.schedule('0 0 1 * *', async () => {
   console.log('⏰ Running monthly billing job...');
   try {
     const period = new Date().toISOString().slice(0, 7);
@@ -256,7 +256,7 @@ cron.schedule('0 0 1 * *', async () => {
 });
 
 // Auto Check-Out Cron (runs every day at 23:59)
-cron.schedule('59 23 * * *', async () => {
+if (require.main === module) cron.schedule('59 23 * * *', async () => {
   console.log('⏰ Running daily auto check-out job...');
   try {
     const [result] = await db.query(

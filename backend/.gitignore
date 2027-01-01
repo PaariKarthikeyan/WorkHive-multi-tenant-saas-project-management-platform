@@ -7,7 +7,6 @@ WorkHive_Project_Abstract.docx
 
 # Dependencies
 node_modules/
-package-lock.json
 
 # Environment variables
 .env

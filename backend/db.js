@@ -25,7 +25,7 @@ const pool = mysql.createPool({
 const promisePool = pool.promise();
 
 // ── Test the connection on startup ────────────────────────────────────────────
-promisePool.query('SELECT 1')
+if (process.env.NODE_ENV !== 'test') promisePool.query('SELECT 1')
   .then(() => console.log('✅  MySQL connected successfully'))
   .catch((err) => {
     console.error('❌  MySQL connection failed:', err.message);
